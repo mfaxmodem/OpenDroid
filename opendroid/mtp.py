@@ -8,7 +8,6 @@ without installing anything else.  MTP devices expose one or more storages
 
 import ctypes
 import os
-import posixpath
 import shutil
 import subprocess
 import tempfile
@@ -38,7 +37,6 @@ from .filesystem import (
     NotADirectory,
     NotFound,
     base_name,
-    join_rel,
     norm_rel,
     parent_rel,
 )

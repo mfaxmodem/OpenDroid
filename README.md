@@ -90,9 +90,9 @@ CLI ─────────────────────┘          
 ## تست‌ها
 
 ```bash
-python3 -m unittest tests.test_core                               # ۲۱ تست: ADB/WebDAV/Local/MTP
-PYTHONPATH=tests python3 -m unittest tests.test_mount_integration # ۳ تست: مانت واقعی WebDAV
-python3 -m unittest tests.test_webserver                          # ۷ تست: API پنل + مانت/remount/unmount
+python3 -m unittest tests.test_core                               # ۲۲ تست: ADB/WebDAV/Local/MTP
+PYTHONPATH=tests python3 -m unittest tests.test_mount_integration # ۴ تست: مانت واقعی WebDAV
+python3 -m unittest tests.test_webserver                          # ۸ تست: API پنل + مانت/remount/unmount
 ```
 
 تست‌ها از یک `tests/fake_adb.py` روی پوشهٔ موقت استفاده می‌کنند و به گوشی واقعی دست نمی‌زنند.

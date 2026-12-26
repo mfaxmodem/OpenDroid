@@ -24,13 +24,14 @@ from .adb import Adb, AdbError
 from .filesystem import (
     AdbBackend,
     BackendError,
+    NotFound,
     base_name,
     join_rel,
     norm_rel,
     parent_rel,
 )
 from .mounter import MountSession, MountError, open_in_finder
-from .util import format_time, human_size, now_text, short
+from .util import format_time, human_size, local_host_ok, local_origin_ok, now_text, short
 
 WEBUI_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webui", "index.html")
 
@@ -643,6 +644,14 @@ class AppState:
                 return self._result_locked(self.cwd)
             dst = join_rel(parent_rel(rel), new_name)
             try:
+                backend.stat(dst)
+            except NotFound:
+                pass
+            except BackendError as exc:
+                raise StateError(str(exc) or "Could not rename the item.")
+            else:
+                raise StateError('An item named "%s" already exists in this folder.' % new_name)
+            try:
                 backend.move(rel, dst)
             except BackendError as exc:
                 raise StateError(str(exc) or "Could not rename the item.")
@@ -789,6 +798,18 @@ class ApiHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        port = self.server.server_address[1]
+        # Only the control panel page itself may use this API.  This blocks
+        # other web pages and DNS-rebinding tricks from driving the local server.
+        if not local_host_ok(self.headers.get("Host"), port) or not local_origin_ok(self.headers.get("Origin"), port):
+            self.close_connection = True
+            self._json({"ok": False, "error": "Forbidden"}, 403)
+            return False
+        return True
+
     # -- helpers ---------------------------------------------------------
     def _json(self, obj, status=200):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -808,6 +829,7 @@ class ApiHandler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             length = 0
         if length > 2 * 1024 * 1024:
+            self.close_connection = True
             raise StateError("Request is too large.", 413)
         raw = self.rfile.read(length) if length > 0 else b""
         if not raw:
@@ -876,6 +898,7 @@ class ApiHandler(http.server.BaseHTTPRequestHandler):
         name, size, generator = self.state.open_download(rel)
         ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
         ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "_").replace("\\", "_")
+        ascii_name = "".join(ch if 32 <= ord(ch) < 127 else "_" for ch in ascii_name) or "file"
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(size))

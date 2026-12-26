@@ -4,8 +4,10 @@ Uses the fake adb device, starts MountSession, mounts through macOS's own
 mount_webdav, and checks reads, writes, moves, deletes and unmount.
 """
 
+import http.client
 import os
 import shutil
+import socket
 import sys
 import tempfile
 import time
@@ -147,6 +149,46 @@ class TestMountSession(unittest.TestCase):
         wait_for(lambda: not os.path.exists(os.path.join(self.sdcard, "NewFolderFromFinder", "Moved.txt")), message="delete")
         session.stop()
         self.assertFalse(is_mounted_at(mp))
+
+    def test_request_guard_and_truncated_put(self):
+        session = self.start(False)
+        port = session.port
+        # A request with a foreign Host header is rejected (DNS-rebinding guard).
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        try:
+            conn.request("PROPFIND", "/Pixel%207/", headers={"Host": "evil.example", "Depth": "0"})
+            res = conn.getresponse()
+            res.read()
+            self.assertEqual(res.status, 403)
+        finally:
+            conn.close()
+        # A PUT that stops before sending all promised bytes is refused, not saved.
+        request = (
+            "PUT /Pixel%%207/partial.txt HTTP/1.1\r\n"
+            "Host: 127.0.0.1:%d\r\n"
+            "Content-Length: 5000\r\n"
+            "\r\n" % port
+        ).encode("ascii")
+        sock = socket.create_connection(("127.0.0.1", port), timeout=10)
+        try:
+            sock.sendall(request + b"x" * 100)
+            sock.shutdown(socket.SHUT_WR)
+            data = b""
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                data += chunk
+        finally:
+            sock.close()
+        self.assertIn(b" 400 ", data.split(b"\r\n", 1)[0])
+        self.assertFalse(os.path.exists(os.path.join(self.sdcard, "partial.txt")))
+        # The mounted volume still accepts a normal write afterwards.
+        with open(os.path.join(session.mountpoint, "after.txt"), "w") as fh:
+            fh.write("ok")
+        wait_for(lambda: os.path.exists(os.path.join(self.sdcard, "after.txt")), message="write after truncated PUT")
+        session.stop()
+        self.assertFalse(is_mounted_at(session.mountpoint))
 
     def test_volume_name_with_space_and_second_session_conflict(self):
         session = self.start(True, name="My Phone")

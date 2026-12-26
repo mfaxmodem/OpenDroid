@@ -49,3 +49,21 @@ def now_text():
 def short(text, limit=120):
     text = " ".join(str(text).split())
     return text if len(text) <= limit else text[: limit - 1] + "..."
+
+
+def local_host_ok(host_header, port):
+    """True when a Host header names this Mac's loopback address and our port."""
+    host = (host_header or "").strip().lower()
+    return host in ("127.0.0.1:%d" % port, "localhost:%d" % port, "[::1]:%d" % port)
+
+
+def local_origin_ok(origin_header, port):
+    """True when there is no Origin header, or it is this local control panel."""
+    origin = (origin_header or "").strip().lower().rstrip("/")
+    if not origin:
+        return True
+    return origin in (
+        "http://127.0.0.1:%d" % port,
+        "http://localhost:%d" % port,
+        "http://[::1]:%d" % port,
+    )

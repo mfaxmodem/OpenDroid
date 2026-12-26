@@ -7,16 +7,14 @@ or one of the commands below.
 import argparse
 import json
 import os
-import posixpath
 import signal
 import subprocess
 import sys
 import threading
-import time
 
-from . import __version__, mtp, paths
+from . import __version__, mtp
 from .adb import Adb, AdbError
-from .filesystem import AdbBackend, BackendError, LocalBackend, NotFound
+from .filesystem import AdbBackend, BackendError, LocalBackend
 from .mounter import DISKUTIL, UMOUNT, MountError, MountSession, is_mounted_at
 from .util import format_time, human_size
 from .webdav import DavServer, WebDavApp

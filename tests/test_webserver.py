@@ -110,6 +110,32 @@ class WebServerTest(unittest.TestCase):
         self.assertIn("text/html", headers.get("Content-Type", ""))
         self.assertIn(b"OpenDroid", data)
 
+    def test_local_request_guard(self):
+        # A request whose Host is not this Mac's loopback address is refused.
+        status, _headers, data = self.request("GET", "/api/state", headers={"Host": "attacker.example"})
+        self.assertEqual(status, 403)
+        self.assertFalse(json.loads(data.decode("utf-8"))["ok"])
+        # A page on another web site cannot drive the API.
+        status, _headers, _data = self.request(
+            "POST", "/api/select", body={"key": "adb:FAKE123"}, headers={"Origin": "http://attacker.example"}
+        )
+        self.assertEqual(status, 403)
+        self.assertIsNone(self.get_json("/api/state")[1]["current"])
+        # The panel's own origin is allowed.
+        status, _headers, _data = self.request(
+            "POST",
+            "/api/select",
+            body={"key": "adb:FAKE123"},
+            headers={"Origin": "http://127.0.0.1:%d" % self.port},
+        )
+        self.assertEqual(status, 200)
+        status, st = self.get_json("/api/state")
+        self.assertEqual(status, 200)
+        self.assertEqual(st["current"]["key"], "adb:FAKE123")
+        # localhost is this Mac too.
+        status, _headers, _data = self.request("GET", "/api/state", headers={"Host": "localhost:%d" % self.port})
+        self.assertEqual(status, 200)
+
     def test_state_and_select_device(self):
         status, st = self.get_json("/api/state")
         self.assertEqual(status, 200)
@@ -158,6 +184,20 @@ class WebServerTest(unittest.TestCase):
 
         status, r = self.post_json("/api/mkdir", {"name": "bad/name"})
         self.assertEqual(status, 400)
+
+        # Renaming onto an existing name is refused and nothing is moved.
+        status, r = self.post_json("/api/rename", {"path": "DCIM/note.txt", "new_name": "Camera"})
+        self.assertEqual(status, 400)
+        self.assertIn("already exists", r["error"].lower())
+        self.assertTrue(os.path.isfile(os.path.join(self.device_root, "sdcard", "DCIM", "note.txt")))
+        self.assertEqual(os.listdir(os.path.join(self.device_root, "sdcard", "DCIM", "Camera")), [])
+
+        # Uploading with the name of an existing folder is refused, without junk.
+        status, r = self.post_json("/api/upload?dir=DCIM&name=Camera", raw=b"data")
+        self.assertEqual(status, 400)
+        self.assertIn("folder", r["error"].lower())
+        self.assertEqual(os.listdir(os.path.join(self.device_root, "sdcard", "DCIM", "Camera")), [])
+        self.assertEqual(sorted(os.listdir(os.path.join(self.device_root, "sdcard", "DCIM"))), ["Camera", "note.txt"])
 
         status, r = self.post_json("/api/rename", {"path": "New Folder", "new_name": "Renamed"})
         self.assertEqual(status, 200)

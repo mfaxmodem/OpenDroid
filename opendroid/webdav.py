@@ -12,12 +12,10 @@ import datetime
 import http.server
 import mimetypes
 import os
-import posixpath
 import re
 import socketserver
 import sys
 import tempfile
-import threading
 import time
 import urllib.parse
 import uuid
@@ -28,7 +26,6 @@ from . import __version__
 from . import paths
 from .filesystem import (
     AlreadyExists,
-    Backend,
     BackendError,
     Entry,
     NoSpace,
@@ -39,6 +36,7 @@ from .filesystem import (
     norm_rel,
     parent_rel,
 )
+from .util import local_host_ok
 
 ALLOW = "OPTIONS, GET, HEAD, PROPFIND, PUT, DELETE, MKCOL, COPY, MOVE, LOCK, UNLOCK, PROPPATCH"
 
@@ -69,6 +67,10 @@ for _ext, _type in (
 def is_ignored_upload(rel):
     name = base_name(rel)
     return name in IGNORED_UPLOAD_NAMES or name.startswith("._")
+
+
+class _IncompleteBody(Exception):
+    """The client stopped before it sent the whole request body."""
 
 
 class WebDavApp:
@@ -142,6 +144,17 @@ class DavHandler(http.server.BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 180
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        port = self.server.server_address[1]
+        # This server is only for macOS's own WebDAV client on this Mac.
+        if not local_host_ok(self.headers.get("Host"), port):
+            self.close_connection = True
+            self._error(403, "Forbidden")
+            return False
+        return True
+
     # -- plumbing --------------------------------------------------------
     @property
     def app(self):
@@ -205,39 +218,43 @@ class DavHandler(http.server.BaseHTTPRequestHandler):
         self._read_body()
 
     def _stream_body_to(self, fh):
-        """Copy the request body into a file object."""
+        """Copy the request body into a file object.
+
+        Raises _IncompleteBody when the client stops before sending all the
+        bytes it promised, so a dropped upload is never written to the phone.
+        """
         if self._is_chunked():
             written = 0
             while True:
                 line = self.rfile.readline()
                 if not line:
-                    break
+                    raise _IncompleteBody()
                 try:
                     size = int(line.split(b";")[0].strip() or b"0", 16)
                 except ValueError:
-                    break
+                    raise _IncompleteBody()
                 if size == 0:
                     while True:
                         trailer = self.rfile.readline()
                         if not trailer or trailer in (b"\r\n", b"\n"):
                             break
-                    break
+                    return written
                 remaining = size
                 while remaining > 0:
                     chunk = self.rfile.read(min(256 * 1024, remaining))
                     if not chunk:
-                        break
+                        raise _IncompleteBody()
                     fh.write(chunk)
                     written += len(chunk)
                     remaining -= len(chunk)
-                self.rfile.read(2)
-            return written
+                if len(self.rfile.read(2)) < 2:
+                    raise _IncompleteBody()
         remaining = self._content_length()
         written = 0
         while remaining > 0:
             chunk = self.rfile.read(min(256 * 1024, remaining))
             if not chunk:
-                break
+                raise _IncompleteBody()
             fh.write(chunk)
             written += len(chunk)
             remaining -= len(chunk)
@@ -502,8 +519,12 @@ class DavHandler(http.server.BaseHTTPRequestHandler):
                 pass
         fd, tmp_path = tempfile.mkstemp(prefix="put-", dir=paths.tmp_dir())
         try:
-            with os.fdopen(fd, "wb") as fh:
-                self._stream_body_to(fh)
+            try:
+                with os.fdopen(fd, "wb") as fh:
+                    self._stream_body_to(fh)
+            except _IncompleteBody:
+                self.close_connection = True
+                return self._error(400, "The upload was interrupted", close=True)
             app.backend.upload(tmp_path, rel)
         except NoSpace as exc:
             return self._error(507, str(exc), close=True)

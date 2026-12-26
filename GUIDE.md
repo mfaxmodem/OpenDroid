@@ -149,6 +149,7 @@ python3 -m opendroid version
 ### حریم خصوصی و امنیت
 
 - سرور پنل و سرور WebDAV فقط روی `127.0.0.1` (خود مک) گوش می‌دهند و از بیرون قابل دسترسی نیستند.
+- این سرورها فقط درخواست‌هایی را می‌پذیرند که از خود پنل روی همین مک آمده باشند؛ صفحه‌های وب دیگر نمی‌توانند از طریق مرورگر با OpenDroid کار کنند.
 - هیچ حساب کاربری، تبلیغ، تله‌متری یا ارسال داده‌ای وجود ندارد.
 - برنامه فقط با ADB، MTP و WebDAV استاندارد کار می‌کند. هیچ کدی از MacDroid یا محصولات تجاری دیگر در آن نیست.
 
@@ -319,6 +320,7 @@ For the options of a command, run `python3 -m opendroid <command> --help`.
 ### Privacy and security
 
 - The panel server and the WebDAV server listen only on `127.0.0.1` (this Mac) and cannot be reached from outside.
+- These servers accept requests only from the OpenDroid panel on this Mac, so other web pages cannot control OpenDroid through the browser.
 - There is no account, no ads, no telemetry and no data upload.
 - The app uses only ADB, MTP and standard WebDAV. It contains no code from MacDroid or any other commercial product.
 

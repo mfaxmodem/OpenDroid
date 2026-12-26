@@ -368,6 +368,12 @@ class AdbBackend(Backend):
         rel = norm_rel(rel)
         if not rel:
             raise BackendError("Cannot upload to the volume root")
+        try:
+            existing = self.stat(rel)
+        except NotFound:
+            existing = None
+        if existing is not None and existing.is_dir:
+            raise BackendError("A folder with that name exists")
         total = os.path.getsize(local_path)
         parent = parent_rel(rel)
         parent_abs = self._abs(parent)

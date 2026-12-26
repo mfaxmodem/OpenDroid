@@ -172,6 +172,11 @@ class TestAdbBackend(AdbTestCase):
         # Upload to a missing folder fails without leaving junk.
         with self.assertRaises(BackendError):
             self.backend.upload(local, "NoSuchDir/x.txt")
+        # Uploading with the name of an existing folder is refused, and nothing
+        # is moved into that folder.
+        with self.assertRaises(BackendError):
+            self.backend.upload(local, "DCIM")
+        self.assertEqual(self.names("DCIM"), ["Camera", "note.txt"])
         # Upload with spaces and unicode in the name.
         self.backend.upload(local, "Uploads/سلام دنیا.txt")
         self.assertEqual(b"".join(self.backend.stream("Uploads/سلام دنیا.txt")), b"replaced!")
@@ -441,6 +446,45 @@ class TestWebDav(AdbTestCase):
         self.assertEqual(self.dav.request("DELETE", self.dav.url("NewDir"))[0], 204)
         with self.assertRaises(NotFound):
             self.backend.stat("NewDir")
+
+    def test_foreign_host_rejected_and_truncated_put_not_saved(self):
+        import socket
+
+        # A request with a foreign Host header (DNS rebinding) is refused.
+        for method, url in (
+            ("PROPFIND", self.dav.url()),
+            ("GET", self.dav.url("Download/hello.txt")),
+            ("PUT", self.dav.url("evil.txt")),
+        ):
+            body = b"x" if method == "PUT" else None
+            status, _, _ = self.dav.request(method, url, body=body, headers={"Host": "attacker.example"})
+            self.assertEqual(status, 403, method)
+        self.assertFalse(os.path.exists(os.path.join(self.device_root, "sdcard", "evil.txt")))
+        # A PUT that stops before sending all promised bytes is refused, not saved.
+        request = (
+            "PUT %s HTTP/1.1\r\n"
+            "Host: 127.0.0.1:%d\r\n"
+            "Content-Length: 5000\r\n"
+            "\r\n" % (self.dav.url("Partial.txt"), self.dav.port)
+        ).encode("ascii")
+        sock = socket.create_connection(("127.0.0.1", self.dav.port), timeout=10)
+        try:
+            sock.sendall(request + b"x" * 100)
+            sock.shutdown(socket.SHUT_WR)
+            data = b""
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                data += chunk
+        finally:
+            sock.close()
+        self.assertIn(b" 400 ", data.split(b"\r\n", 1)[0])
+        self.assertFalse(os.path.exists(os.path.join(self.device_root, "sdcard", "Partial.txt")))
+        # Normal writes still work after the bad request.
+        status, _, _ = self.dav.request("PUT", self.dav.url("Partial.txt"), body=b"complete")
+        self.assertEqual(status, 201)
+        self.assertEqual(b"".join(self.backend.stream("Partial.txt")), b"complete")
 
     def test_keepalive_with_bodies(self):
         c = self.dav.conn()
