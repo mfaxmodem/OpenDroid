@@ -6,6 +6,7 @@ It understands only the commands OpenDroid sends, which is enough to test the
 ADB backend, the WebDAV server and the real mount_webdav mount without a phone.
 """
 
+import glob
 import os
 import re
 import shlex
@@ -90,6 +91,34 @@ def handle_shell(command):
                 out(stat_line(full, with_name=True) + "\n")
             except OSError:
                 out("other|0|0|%s\n" % full)
+        return 0
+    if "sm list-volumes public" in cmd:
+        out("public:179,1 mounted SD1234-ABCD\n")
+        out("emulated;0 mounted null\n")
+        out("===OD===\n")
+        out("SD1234-ABCD\n")
+        out("emulated\n")
+        return 0
+    m = re.match(r"^stat -L -c '([^']*)' (.+?) 2>&1 \|\| true$", cmd)
+    if m:
+        fmt, rest = m.group(1), m.group(2)
+        try:
+            patterns = shlex.split(rest)
+        except ValueError:
+            patterns = rest.split()
+        for pattern in patterns:
+            if any(ch in pattern for ch in "*?["):
+                host_pattern = os.path.join(ROOT, *[part for part in pattern.split("/") if part])
+                paths = ["/" + os.path.relpath(h, ROOT).replace(os.sep, "/") for h in glob.glob(host_pattern)]
+            else:
+                paths = [pattern]
+            for path in paths:
+                try:
+                    if not os.path.lexists(dev_path(path)):
+                        continue
+                    out(stat_line(path, with_name="%n" in fmt) + "\n")
+                except (OSError, ValueError):
+                    continue
         return 0
     m = re.match(r"^stat -L -c '([^']*)' (.+)$", cmd)
     if m:

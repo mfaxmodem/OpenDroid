@@ -47,6 +47,11 @@ def make_fake_device(base):
     with open(os.path.join(sdcard, "DCIM", "Camera", "photo.jpg"), "wb") as fh:
         fh.write(bytes(range(256)) * 1200)  # 307200 bytes
     os.symlink(os.path.join(sdcard, "Download"), os.path.join(sdcard, "link_to_download"))
+    # Removable SD card, mounted under /storage like on a real phone.
+    sd = os.path.join(root, "storage", "SD1234-ABCD")
+    os.makedirs(os.path.join(sd, "Photos"), exist_ok=True)
+    with open(os.path.join(sd, "Photos", "card.txt"), "w") as fh:
+        fh.write("from the sd card")
     return root
 
 
@@ -96,6 +101,9 @@ class TestAdbClient(AdbTestCase):
         self.assertEqual(target, "192.168.1.50:5555")
         # A network serial is detected as Wi-Fi.
         self.assertTrue(AdbDevice(serial="192.168.1.50:5555").is_wifi)
+
+    def test_external_volumes(self):
+        self.assertEqual(self.adb.external_volumes("FAKE123"), ["SD1234-ABCD"])
 
     def test_version_and_no_devices(self):
         self.assertIn("Android Debug Bridge", self.adb.version())
@@ -209,6 +217,12 @@ class TestAdbBackend(AdbTestCase):
         names = [e.name for e in whole.list("")]
         self.assertIn("sdcard", names)
         self.assertEqual(b"".join(whole.stream("sdcard/Download/hello.txt")), b"hello world")
+        # The SD card is reachable through the whole device and directly.
+        self.assertEqual([e.name for e in whole.list("storage")], ["SD1234-ABCD"])
+        sd = AdbBackend(self.adb, "FAKE123", root="/storage/SD1234-ABCD", label="SD card")
+        self.assertEqual([e.name for e in sd.list("")], ["Photos"])
+        self.assertEqual(b"".join(sd.stream("Photos/card.txt")), b"from the sd card")
+        self.assertEqual(sd.list("Photos")[0].size, len("from the sd card"))
 
 
 class WebDavHarness:
@@ -586,7 +600,15 @@ class TestMtpLib(unittest.TestCase):
     def test_bundled_libmtp_loads(self):
         available, message = mtp._Lib.status()
         self.assertTrue(available, message)
-        raw = mtp.detect_raw()  # no MTP device attached in tests; must not crash
+        old = os.environ.get("OPENDROID_MTP_DISABLED")
+        os.environ["OPENDROID_MTP_DISABLED"] = "1"
+        try:
+            raw = mtp.detect_raw()  # never touch a real phone plugged into this Mac
+        finally:
+            if old is None:
+                os.environ.pop("OPENDROID_MTP_DISABLED", None)
+            else:
+                os.environ["OPENDROID_MTP_DISABLED"] = old
         self.assertIsInstance(raw, list)
         self.assertTrue(callable(mtp.MtpBackend))
 

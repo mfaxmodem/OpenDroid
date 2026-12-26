@@ -16,7 +16,7 @@ A free, open-source (MIT) Android file transfer and Finder-mount utility for mac
 - **دو روش اتصال:** ADB (USB یا Wi-Fi) و MTP (فقط با کابل و حالت File Transfer، بدون نیاز به USB debugging).
 - **مرور و مدیریت فایل‌ها** در پنل کنترل: پوشه‌ها، فایل‌ها، فضای آزاد، ساخت پوشه، تغییر نام، حذف، دانلود و آپلود (با نمایش پیشرفت). کشیدن و رها کردن فایل هم پشتیبانی می‌شود.
 - **اتصال Wi-Fi**: جفت‌سازی با کد (Android 11+)، اتصال به گوشی جفت‌شده، و تبدیل گوشی USB به Wi-Fi.
-- **چند حجم و چند دستگاه:** هر دستگاه می‌تواند یک حجم جدا در Finder داشته باشد؛ دو حالت «Internal storage (`/sdcard`)» و «Whole device (`/`)» برای ADB و انتخاب Storage برای MTP.
+- **چند حجم و چند دستگاه:** هر دستگاه می‌تواند یک حجم جدا در Finder داشته باشد؛ برای ADB: حافظهٔ داخلی، کارت SD (خودکار شناسایی می‌شود) و کل دستگاه؛ برای MTP: انتخاب Storage (حافظهٔ داخلی یا کارت SD).
 - **Activity log** زنده برای دیدن کارهایی که انجام می‌شود.
 - **CLI کامل** (`opendroid devices|ls|pull|push|mount|serve|unmount|pair|connect|wifi|web`).
 - رابط کاربری محلی: سرور فقط روی `127.0.0.1` گوش می‌دهد، هیچ تله‌متری و هیچ اتصال خارجی وجود ندارد.
@@ -90,9 +90,9 @@ CLI ─────────────────────┘          
 ## تست‌ها
 
 ```bash
-python3 -m unittest tests.test_core                               # ۲۲ تست: ADB/WebDAV/Local/MTP
+python3 -m unittest tests.test_core                               # ۲۳ تست: ADB/WebDAV/Local/MTP
 PYTHONPATH=tests python3 -m unittest tests.test_mount_integration # ۴ تست: مانت واقعی WebDAV
-python3 -m unittest tests.test_webserver                          # ۸ تست: API پنل + مانت/remount/unmount
+python3 -m unittest tests.test_webserver                          # ۹ تست: API پنل + مانت/remount/unmount
 ```
 
 تست‌ها از یک `tests/fake_adb.py` روی پوشهٔ موقت استفاده می‌کنند و به گوشی واقعی دست نمی‌زنند.

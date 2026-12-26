@@ -38,6 +38,14 @@ WEBUI_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webui", "
 ADB_ROOTS = {"/sdcard": "Internal storage (/sdcard)", "/": "Whole device (/)"}
 
 
+def adb_root_label(root):
+    if root == "/":
+        return "Whole device"
+    if root == "/sdcard":
+        return "Internal storage"
+    return "SD card"
+
+
 class StateError(Exception):
     def __init__(self, message, status=400):
         super().__init__(message)
@@ -104,6 +112,7 @@ class AppState:
         self.mtp_available, self.mtp_message = mtp._Lib.status()
         self.devices = []
         self._props = {}
+        self._volumes = {}          # ADB serial -> SD card mount names
         self.adb_error = None
         self.mtp_raw = []
         self._refresh_count = 0
@@ -169,12 +178,18 @@ class AppState:
             if self.adb_error and self.adb_error != previous_error:
                 self.log("adb", "ADB is not available: %s" % self.adb_error)
             devices = []
+            refresh_volumes = force_mtp or (self._refresh_count % 15 == 0)
             for dev in adb_devices:
                 if dev.online and dev.serial not in self._props:
                     try:
                         self._props[dev.serial] = self.adb.get_props(dev.serial)
                     except Exception:
                         pass
+                if dev.online and (refresh_volumes or dev.serial not in self._volumes):
+                    try:
+                        self._volumes[dev.serial] = self.adb.external_volumes(dev.serial)
+                    except Exception:
+                        self._volumes.setdefault(dev.serial, [])
                 props = self._props.get(dev.serial, {})
                 title = dev.display_name
                 if title == "Android device" and props.get("model"):
@@ -264,9 +279,13 @@ class AppState:
                 if dev is not None and dev.ready:
                     backend_ready = self.backend is not None and self.backend_key == dev.key
                     if dev.kind == "adb":
-                        options = list(ADB_ROOTS.values())
+                        adb_options = self._adb_options_locked(dev.adb.serial)
+                        options = list(adb_options.keys())
                         option_label = "Show:"
-                        option_selected = ADB_ROOTS.get(self.root_choice, ADB_ROOTS["/sdcard"])
+                        option_selected = next(
+                            (label for label, root in adb_options.items() if root == self.root_choice),
+                            ADB_ROOTS["/sdcard"],
+                        )
                     else:
                         options = ["%s  (%s free)" % (st.label, human_size(st.free)) for st in self.mtp_storages]
                         option_label = "Storage:"
@@ -343,9 +362,19 @@ class AppState:
             }
 
     # ------------------------------------------------------- opening devices
+    def _adb_options_locked(self, serial):
+        """Ordered {label: root} map for the Show: menu of an ADB device."""
+        options = {ADB_ROOTS["/sdcard"]: "/sdcard"}
+        for name in self._volumes.get(serial, []):
+            root = "/storage/%s" % name
+            options["SD card (%s)" % root] = root
+        options[ADB_ROOTS["/"]] = "/"
+        return options
+
     def _open_adb_locked(self, dev):
-        label = "Internal storage" if self.root_choice == "/sdcard" else "Whole device"
-        backend = AdbBackend(self.adb, dev.adb.serial, root=self.root_choice, label=label)
+        if self.root_choice not in self._adb_options_locked(dev.adb.serial).values():
+            self.root_choice = "/sdcard"
+        backend = AdbBackend(self.adb, dev.adb.serial, root=self.root_choice, label=adb_root_label(self.root_choice))
         self.all_backends.append(backend)
         self.backend = backend
         self.backend_key = dev.key
@@ -489,7 +518,10 @@ class AppState:
             if dev is None or not dev.ready:
                 raise StateError("Select a ready device first.")
             if dev.kind == "adb":
-                new_root = "/" if value == ADB_ROOTS["/"] else "/sdcard"
+                adb_options = self._adb_options_locked(dev.adb.serial)
+                if value not in adb_options:
+                    raise StateError("Unknown option.")
+                new_root = adb_options[value]
                 if new_root == self.root_choice and self.backend is not None:
                     return self._result_locked("")
                 self.root_choice = new_root
@@ -504,7 +536,7 @@ class AppState:
                 self.backend_key = None
                 self._open_adb_locked(dev)
                 self.cwd = ""
-                self.log("device", "Showing %s" % ADB_ROOTS[new_root])
+                self.log("device", "Showing %s" % value)
                 return self._result_locked("")
             # MTP storage switch
             options = ["%s  (%s free)" % (st.label, human_size(st.free)) for st in self.mtp_storages]
@@ -537,6 +569,8 @@ class AppState:
     # ------------------------------------------------------------ mounting
     def _volume_name_locked(self, dev):
         base = (dev.title or "Android").replace("/", "-").replace(":", "-").strip() or "Android"
+        if dev.kind == "adb" and self.root_choice not in ("/sdcard", "/"):
+            base = "%s SD" % base
         names = {s.volume_name for k, s in self.sessions.items() if k != dev.key}
         if base in names:
             suffix = (dev.adb.serial if dev.kind == "adb" else dev.key).replace(":", "").replace("mtp", "")[-4:]

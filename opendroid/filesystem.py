@@ -239,14 +239,22 @@ class AdbBackend(Backend):
                 return [Entry(e.name, e.is_dir, e.size, e.mtime) for e in cached[1]]
         abs_path = self._abs(rel)
         a = q(abs_path)
-        cmd = (
-            "for f in %s/* %s/.[!.]* %s/..?*; do "
-            '[ -e "$f" ] || [ -L "$f" ] || continue; '
-            "stat -L -c '%%F|%%s|%%Y|%%n' \"$f\" 2>/dev/null || echo \"other|0|0|$f\"; "
-            "done"
-        ) % (a, a, a)
+        # One stat call for all entries: fast even for huge folders such as the
+        # root of an SD card, where one call per file can take minutes.
+        # "|| true" keeps the shell quiet when the folder is empty (the glob
+        # patterns then match nothing and stat only prints errors).
+        cmd = "stat -L -c '%%F|%%s|%%Y|%%n' %s/* %s/.[!.]* %s/..?* 2>&1 || true" % (a, a, a)
         rc, out, err = self._shell(cmd)
-        if rc != 0:
+        if "argument list too long" in (out + err).lower():
+            # Extremely large folder: all names do not fit in one shell command.
+            cmd = (
+                "for f in %s/* %s/.[!.]* %s/..?*; do "
+                '[ -e "$f" ] || [ -L "$f" ] || continue; '
+                "stat -L -c '%%F|%%s|%%Y|%%n' \"$f\" 2>/dev/null || echo \"other|0|0|$f\"; "
+                "done"
+            ) % (a, a, a)
+            rc, out, err = self._shell(cmd, timeout=180)
+        if rc != 0 and not out.strip():
             raise BackendError((err or out).strip() or "Could not list %s" % (rel or "/"))
         entries = []
         prefix = abs_path.rstrip("/") + "/"

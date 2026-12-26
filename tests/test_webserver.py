@@ -29,6 +29,9 @@ class WebServerTest(unittest.TestCase):
         os.makedirs(os.path.join(self.device_root, "sdcard", "Download"))
         os.makedirs(os.path.join(self.device_root, "sdcard", "Empty Folder"))
         os.makedirs(os.path.join(self.device_root, "internal"))
+        os.makedirs(os.path.join(self.device_root, "storage", "SD1234-ABCD", "CardFolder"))
+        with open(os.path.join(self.device_root, "storage", "SD1234-ABCD", "CardFolder", "oncard.txt"), "w") as fh:
+            fh.write("on the card")
         with open(os.path.join(self.device_root, "sdcard", "Download", "hello.txt"), "w") as fh:
             fh.write("hello world")
         with open(os.path.join(self.device_root, "sdcard", "DCIM", "note.txt"), "w") as fh:
@@ -245,6 +248,53 @@ class WebServerTest(unittest.TestCase):
         status, r = self.get_json("/api/download?path=nope.txt")
         self.assertEqual(status, 404)
 
+    def test_sd_card_option_browse_and_mount(self):
+        self.post_json("/api/select", {"key": "adb:FAKE123"})
+        status, st = self.get_json("/api/state")
+        cur = st["current"]
+        self.assertEqual(
+            cur["options"],
+            ["Internal storage (/sdcard)", "SD card (/storage/SD1234-ABCD)", "Whole device (/)"],
+        )
+        self.assertEqual(cur["option_selected"], "Internal storage (/sdcard)")
+
+        status, r = self.post_json("/api/option", {"value": "SD card (/storage/SD1234-ABCD)"})
+        self.assertEqual(status, 200)
+        cur = r["state"]["current"]
+        self.assertEqual(cur["option_selected"], "SD card (/storage/SD1234-ABCD)")
+        self.assertEqual(cur["label"], "SD card")
+        self.assertEqual([e["name"] for e in r["listing"]["entries"]], ["CardFolder"])
+        self.assertEqual(r["listing"]["path"], "SD card")
+
+        status, r = self.get_json("/api/list?path=CardFolder")
+        self.assertEqual([e["name"] for e in r["listing"]["entries"]], ["oncard.txt"])
+        self.assertEqual(r["listing"]["path"], "SD card / CardFolder")
+
+        # Upload to the SD card works.
+        status, r = self.post_json("/api/upload?dir=CardFolder&name=up.txt", raw=b"on card upload")
+        self.assertEqual(status, 200)
+        with open(os.path.join(self.device_root, "storage", "SD1234-ABCD", "CardFolder", "up.txt"), "rb") as fh:
+            self.assertEqual(fh.read(), b"on card upload")
+
+        # Mount uses the selected SD card, under its own volume name.
+        status, r = self.post_json("/api/mount", {"read_only": True})
+        self.assertEqual(status, 200)
+        mounted = r["state"]["current"]["mounted"]
+        self.assertEqual(mounted["volume_name"], "Pixel 7 SD")
+        self.assertEqual(mounted["mountpoint"], os.path.join(self.mount_base, "Pixel-7-SD"))
+        with open(os.path.join(mounted["mountpoint"], "CardFolder", "oncard.txt")) as fh:
+            self.assertEqual(fh.read(), "on the card")
+        status, r = self.post_json("/api/unmount")
+        self.assertEqual(status, 200)
+        self.assertFalse(is_mounted_at(mounted["mountpoint"]))
+
+        # Unknown options are refused; switching back to internal storage works.
+        status, r = self.post_json("/api/option", {"value": "SD card (/storage/NOPE)"})
+        self.assertEqual(status, 400)
+        status, r = self.post_json("/api/option", {"value": "Internal storage (/sdcard)"})
+        self.assertEqual(status, 200)
+        self.assertEqual([e["name"] for e in r["listing"]["entries"]], ["DCIM", "Download", "Empty Folder"])
+
     def test_switch_root_to_whole_device_and_back(self):
         self.post_json("/api/select", {"key": "adb:FAKE123"})
         status, r = self.post_json("/api/option", {"value": "Whole device (/)"})
@@ -314,7 +364,8 @@ class WebServerTest(unittest.TestCase):
         # a file dropped in by the phone shows up through the mount
         with open(os.path.join(self.device_root, "sdcard", "Download", "from_phone.txt"), "w") as fh:
             fh.write("hello from the phone")
-        self.assertEqual(open(os.path.join(point, "Download", "from_phone.txt")).read(), "hello from the phone")
+        with open(os.path.join(point, "Download", "from_phone.txt")) as fh:
+            self.assertEqual(fh.read(), "hello from the phone")
 
         status, r = self.post_json("/api/unmount")
         self.assertEqual(status, 200)

@@ -228,6 +228,37 @@ class Adb:
             return ip
         return None
 
+    def external_volumes(self, serial):
+        """Mount names of removable storages (SD cards) under /storage."""
+        cmd = (
+            "sm list-volumes public 2>/dev/null; echo '===OD==='; "
+            'for d in /storage/*; do [ -d "$d" ] && [ ! -L "$d" ] && basename "$d"; done 2>/dev/null'
+        )
+        rc, out, _ = self.shell(serial, cmd, timeout=15)
+        text = _decode(out).replace("\r\n", "\n").replace("\r", "\n")
+        before, _sep, after = text.partition("===OD===")
+        names = []
+        for line in before.splitlines():
+            parts = line.split()
+            # Android 6+: "public:179,1 mounted C2F2-B81C"
+            if len(parts) >= 3 and parts[0].startswith("public:") and parts[1] == "mounted":
+                name = parts[2]
+                if name and name != "null" and "/" not in name:
+                    names.append(name)
+        for line in after.splitlines():
+            name = line.strip()
+            if not name or name in ("emulated", "self") or name.startswith("sdcard"):
+                continue
+            if name not in names:
+                names.append(name)
+        result = []
+        for name in names:
+            if name in ("emulated", "self") or name in result:
+                continue
+            if re.fullmatch(r"[A-Za-z0-9._-]+", name):
+                result.append(name)
+        return result
+
     def switch_to_wifi(self, serial, port=5555, wait=2.0):
         """Enable TCP/IP mode on a USB device and connect to it over the LAN."""
         ip = self.device_ip(serial)

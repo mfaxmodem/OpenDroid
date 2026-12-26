@@ -59,7 +59,7 @@ open dist/OpenDroid-1.0.0.dmg
 1. در گوشی: **Settings → About phone** → هفت بار روی **Build number** بزنید تا Developer options فعال شود.
 2. در **Developer options**، گزینهٔ **USB debugging** را روشن کنید.
 3. گوشی را با کابل وصل کنید و پیام **Allow USB debugging** را روی گوشی تأیید کنید (تیک «Always allow» را بزنید).
-4. گوشی در نوار کناری ظاهر می‌شود. در **Show:** می‌توانید «Internal storage (`/sdcard`)» را برای حافظهٔ داخلی یا «Whole device (`/`)» را برای کل دیسک انتخاب کنید.
+4. گوشی در نوار کناری ظاهر می‌شود. در **Show:** می‌توانید «Internal storage (`/sdcard`)» را برای حافظهٔ داخلی، «SD card (`/storage/...`)» را برای کارت حافظه (اگر گوشی کارت داشته باشد خودکار شناسایی می‌شود) یا «Whole device (`/`)» را برای کل دیسک انتخاب کنید. اگر کارت SD را بعداً وارد کردید، **Refresh devices** را بزنید.
 
 #### ج) Wi-Fi برای اندروید 11 و جدیدتر (Wireless debugging)
 
@@ -81,7 +81,7 @@ open dist/OpenDroid-1.0.0.dmg
 ### مانت در Finder
 
 1. گوشی را از نوار کناری انتخاب کنید.
-2. در کارت **Mount in Finder**، از بخش **Show:** محدودهٔ موردنظر را انتخاب کنید (حافظهٔ داخلی، کل دستگاه یا Storage برای MTP).
+2. در کارت **Mount in Finder**، از بخش **Show:** محدودهٔ موردنظر را انتخاب کنید (حافظهٔ داخلی، کارت SD، کل دستگاه یا Storage برای MTP).
 3. حالت دسترسی را انتخاب کنید:
    - **بدون تیک** (پیش‌فرض): فقط خواندنی. Finder اجازهٔ تغییر فایل‌ها را ندارد.
    - تیک **Allow Finder to add, change and delete files (read & write)**: خواندن و نوشتن، اضافه کردن، تغییر نام و حذف از Finder.
@@ -232,7 +232,7 @@ Connect the phone in one of these ways. The phone name appears in the sidebar (D
 1. On the phone: **Settings → About phone** → tap **Build number** seven times to turn on Developer options.
 2. In **Developer options**, turn on **USB debugging**.
 3. Connect the phone with the cable and confirm **Allow USB debugging** on the phone (tick "Always allow").
-4. The phone appears in the sidebar. In **Show:** pick "Internal storage (`/sdcard`)" for the shared storage or "Whole device (`/`)" for the whole disk.
+4. The phone appears in the sidebar. In **Show:** pick "Internal storage (`/sdcard`)" for the shared storage, "SD card (`/storage/...`)" for a memory card (detected automatically when the phone has one), or "Whole device (`/`)" for the whole disk. If you insert the SD card later, click **Refresh devices**.
 
 #### C) Wi-Fi on Android 11 and newer (Wireless debugging)
 
@@ -254,7 +254,7 @@ Note: Wireless debugging ports can change each time, and the pairing code is new
 ### Mount in Finder
 
 1. Pick the phone in the sidebar.
-2. In the **Mount in Finder** card, choose what to show in **Show:** (internal storage, whole device, or a storage on MTP).
+2. In the **Mount in Finder** card, choose what to show in **Show:** (internal storage, SD card, whole device, or a storage on MTP).
 3. Choose the access mode:
    - **Box not ticked** (default): read-only. Finder cannot change files.
    - Tick **Allow Finder to add, change and delete files (read & write)**: read and write, add, rename and delete from Finder.
