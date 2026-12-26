@@ -20,13 +20,14 @@ OpenDroid یک برنامهٔ رایگان و متن‌باز (مجوز MIT) ب�
 
 ### نصب و اجرا
 
-**۱. اجرای نسخهٔ آماده (اگر `dist/OpenDroid.app` را دارید):**
+**۱. نصب و اجرای نسخهٔ آماده (اگر `dist/OpenDroid-1.0.0.dmg` یا `dist/OpenDroid.app` را دارید):**
 
 ```bash
-open dist/OpenDroid.app
+open dist/OpenDroid-1.0.0.dmg     # فایل نصبی: OpenDroid را به Applications بکشید
+open dist/OpenDroid.app           # یا اپ را مستقیم اجرا کنید
 ```
 
-می‌توانید `OpenDroid.app` را به پوشهٔ Applications بکشید و از آنجا با دابل‌کلیک باز کنید. برنامه پنل کنترل را در مرورگر پیش‌فرض باز می‌کند. آیکن آن در Dock نیست؛ برای بستن، دکمهٔ **Quit OpenDroid** در پایین نوار کناری پنل را بزنید.
+در پنجرهٔ DMG، آیکن `OpenDroid` را روی پوشهٔ `Applications` بکشید و بعد اپ را از Applications با دابل‌کلیک باز کنید. در اولین اجرا روی مک دیگر ممکن است macOS هشدار «توسعه‌دهندهٔ ناشناس» بدهد؛ راست‌کلیک → Open. برنامه پنل کنترل را در مرورگر پیش‌فرض باز می‌کند. آیکن آن در Dock نیست؛ برای بستن، دکمهٔ **Quit OpenDroid** در پایین نوار کناری پنل را بزنید.
 
 **۲. اجرا مستقیم از سورس:**
 
@@ -35,11 +36,11 @@ python3 -m opendroid                      # ساختن و باز کردن پنل
 python3 -m opendroid web --port 8765 --no-open   # پنل روی پورت دلخواه، بدون باز کردن مرورگر
 ```
 
-**۳. ساخت دوبارهٔ اپ (بعد از clone از GitHub، چون `dist/` در git نیست):**
+**۳. ساخت دوبارهٔ اپ و DMG (بعد از clone از GitHub، چون `dist/` در git نیست):**
 
 ```bash
-bash scripts/build_app.sh
-open dist/OpenDroid.app
+bash scripts/build_app.sh              # dist/OpenDroid.app و dist/OpenDroid-1.0.0.dmg
+open dist/OpenDroid-1.0.0.dmg
 ```
 
 ### اتصال گوشی
@@ -165,6 +166,7 @@ python3 -m opendroid version
 - پنل کنترل یک صفحهٔ وب محلی در مرورگر است (با `OpenDroid.app` باز می‌شود)، نه یک پنجرهٔ بومی AppKit.
 - اتصال ADB، مانت واقعی WebDAV در Finder و کپی فایل تست شده و کار می‌کند. MTP با گوشی واقعی در محیط ساخت به‌طور کامل تست نشد، چون MacDroid در حال اجرا گوشی را در اختیار داشت؛ کشف دستگاه MTP و باز شدن هندل آن تست شده است. اگر MTP کار نکرد، MacDroid را ببندید یا از حالت ADB استفاده کنید.
 - این قابلیت‌های MacDroid در این نسخه نیستند: درایور بومی File Provider و macFUSE، جفت‌سازی با QR، رمزگذاری پوشه‌ها، آیکن نوار منو، مانت خودکار هنگام ورود به سیستم، پشتیبانی AppleScript.
+- اپ و DMG با امضای موقت (ad-hoc) ساخته می‌شوند و notarize نشده‌اند. روی این مک بدون مشکل باز می‌شوند؛ روی مک دیگر بار اول macOS هشدار «توسعه‌دهندهٔ ناشناس» می‌دهد (راست‌کلیک → Open). حذف کامل این هشدار به حساب Apple Developer و notarization نیاز دارد.
 - فقط روی macOS arm64 با Python 3.9 تست شده است.
 
 ### لایسنس و اجزای شخص ثالث
@@ -191,13 +193,14 @@ How it works: OpenDroid connects to the phone over ADB (USB or Wi-Fi) or MTP, se
 
 ### Install and run
 
-**1. Run the built app (if you have `dist/OpenDroid.app`):**
+**1. Install and run the built app (if you have `dist/OpenDroid-1.0.0.dmg` or `dist/OpenDroid.app`):**
 
 ```bash
-open dist/OpenDroid.app
+open dist/OpenDroid-1.0.0.dmg     # installer image: drag OpenDroid to Applications
+open dist/OpenDroid.app           # or run the app directly
 ```
 
-You can also drag `OpenDroid.app` to Applications and double-click it there. The app opens the control panel in your default browser. It has no Dock icon; to quit, click **Quit OpenDroid** at the bottom of the panel's sidebar.
+In the DMG window, drag `OpenDroid` onto the `Applications` folder, then double-click the app in Applications. On first launch on another Mac, macOS may warn about an unidentified developer; right-click → Open. The app opens the control panel in your default browser. It has no Dock icon; to quit, click **Quit OpenDroid** at the bottom of the panel's sidebar.
 
 **2. Run directly from source:**
 
@@ -206,11 +209,11 @@ python3 -m opendroid                              # start and open the control p
 python3 -m opendroid web --port 8765 --no-open    # panel on a given port, no browser
 ```
 
-**3. Build the app again (after cloning from GitHub, because `dist/` is not in git):**
+**3. Build the app and the DMG again (after cloning from GitHub, because `dist/` is not in git):**
 
 ```bash
-bash scripts/build_app.sh
-open dist/OpenDroid.app
+bash scripts/build_app.sh              # dist/OpenDroid.app and dist/OpenDroid-1.0.0.dmg
+open dist/OpenDroid-1.0.0.dmg
 ```
 
 ### Connect your phone
@@ -336,6 +339,7 @@ For the options of a command, run `python3 -m opendroid <command> --help`.
 - The control panel is a local web page in the browser (opened by `OpenDroid.app`), not a native AppKit window.
 - ADB, real WebDAV mounting in Finder and file copying were tested and work. MTP with a real phone was not fully tested in the build environment because MacDroid was running and held the phone; MTP device discovery and opening the device handle were tested. If MTP does not work, quit MacDroid or use ADB.
 - These MacDroid features are not in this release: a native File Provider driver and macFUSE, QR pairing, folder encryption, a menu bar icon, auto-mount at login, and AppleScript support.
+- The app and the DMG are signed ad-hoc and not notarized. They open normally on this Mac; on another Mac, macOS warns about an unidentified developer the first time (right-click → Open). Removing that warning needs an Apple Developer account and notarization.
 - Tested only on macOS arm64 with Python 3.9.
 
 ### License and third-party components

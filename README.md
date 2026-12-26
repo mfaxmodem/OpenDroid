@@ -25,11 +25,11 @@ A free, open-source (MIT) Android file transfer and Finder-mount utility for mac
 
 ## اجرا
 
-اگر `dist/OpenDroid.app` را دارید (در پوشهٔ پروژه از قبل ساخته شده است):
+اگر فایل نصبی `dist/OpenDroid-1.0.0.dmg` یا `dist/OpenDroid.app` را دارید (در پوشهٔ پروژه از قبل ساخته شده‌اند):
 
 ```bash
-open dist/OpenDroid.app
-# یا آن را به Applications بکشید و از آنجا دابل‌کلیک کنید
+open dist/OpenDroid-1.0.0.dmg   # فایل نصبی: OpenDroid را به Applications بکشید
+open dist/OpenDroid.app         # یا اپ را مستقیم اجرا کنید
 ```
 
 از سورس، یا بعد از clone از GitHub (`dist/` در git نیست):
@@ -37,7 +37,7 @@ open dist/OpenDroid.app
 ```bash
 python3 -m opendroid            # پنل کنترل را در مرورگر باز می‌کند
 python3 -m opendroid web --port 8765 --no-open
-bash scripts/build_app.sh       # ساخت dist/OpenDroid.app و سپس: open dist/OpenDroid.app
+bash scripts/build_app.sh       # ساخت dist/OpenDroid.app و dist/OpenDroid-1.0.0.dmg
 ```
 
 پیش‌نیاز: macOS 11 یا جدیدتر با Python 3.9 سیستم (`/usr/bin/python3`). هیچ بستهٔ pip یا Homebrew لازم نیست؛ ابزارهای `adb` و کتابخانه‌های `libmtp`/`libusb` داخل `vendor/` همراه برنامه هستند.
@@ -103,6 +103,7 @@ python3 -m unittest tests.test_webserver                          # ۸ تست: A
 - **MTP با گوشی واقعی تست نشد**، چون MacDroid روی این سیستم در حال اجرا بود و گوشی را در اختیار داشت؛ باز کردن Storage توسط libmtp در آن شرایط خطای «Get Storage information failed» داد. کشف دستگاه و باز شدن هندل MTP تست شده است. برای استفاده هم‌زمان با MacDroid، MTP را از داخل خود OpenDroid یا MacDroid استفاده کنید (نه هر دو هم‌زمان).
 - قابلیت‌های MacDroid که در این نسخه نیستند: درایور بومی macOS (File Provider) و macFUSE، جفت‌سازی با QR، رمزگذاری پوشه‌ها، آیکن نوار منو، مانت خودکار هنگام ورود به سیستم، پشتیبانی AppleScript.
 - دانلود از پنل در مرورگرهای معمول (Chrome/Safari) کار می‌کند؛ اگر مرورگر پیش‌فرض شما دانلود را مسدود کرده باشد، فایل را از طریق حجم مانت‌شده در Finder بردارید.
+- اپ و DMG با امضای موقت (ad-hoc) ساخته می‌شوند؛ روی مک دیگر بار اول macOS هشدار «توسعه‌دهندهٔ ناشناس» می‌دهد که با راست‌کلیک → Open باز می‌شود. حذف کامل این هشدار به حساب Apple Developer و notarization نیاز دارد.
 - فقط روی macOS arm64 با Python 3.9.6 تست شده است.
 
 ## لایسنس

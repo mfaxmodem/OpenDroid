@@ -1,6 +1,7 @@
 #!/bin/bash
-# Build dist/OpenDroid.app from the sources in this repository.
-# Needs only the tools that ship with macOS (python3, sips, iconutil, codesign).
+# Build dist/OpenDroid.app and dist/OpenDroid-<version>.dmg from the sources
+# in this repository.  Needs only the tools that ship with macOS (python3,
+# sips, iconutil, codesign, ditto, hdiutil).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -75,3 +76,21 @@ test -x "$APP/Contents/Resources/vendor/platform-tools/adb"
 
 echo "Built $APP"
 echo "Launch it with:  open \"$APP\"   (or drag it to /Applications)"
+
+# ------------------------------------------------------------- DMG installer
+# The DMG holds OpenDroid.app next to an Applications shortcut, so the user
+# opens it and drags the app into /Applications.  Built with hdiutil.
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/packaging/Info.plist")"
+DMG="$ROOT/dist/OpenDroid-$VERSION.dmg"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+
+echo ">> Building $DMG"
+ditto "$APP" "$STAGE/OpenDroid.app"
+ln -s /Applications "$STAGE/Applications"
+rm -f "$DMG"
+hdiutil create -quiet -volname "OpenDroid" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+test -f "$DMG"
+
+echo "Built $DMG"
+echo "Install it with:  open \"$DMG\"   (drag OpenDroid to Applications)"
