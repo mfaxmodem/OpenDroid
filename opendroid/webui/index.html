@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenDroid</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --faint: #94a3b8;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #dbeafe;
+    --ok: #059669;
+    --ok-soft: #d1fae5;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --side: #0b1220;
+    --side-2: #111b31;
+    --side-text: #e2e8f0;
+    --side-muted: #94a3b8;
+    --side-dim: #64748b;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 20px rgba(15, 23, 42, .05);
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button, input, select { font-family: inherit; }
+  .hidden { display: none !important; }
+  #app { display: flex; height: 100vh; }
+
+  /* ---------- sidebar ---------- */
+  .sidebar {
+    width: 296px; flex: 0 0 296px; height: 100%; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #0b1220 0%, #0e1729 100%);
+    color: var(--side-text); padding: 22px 0 18px; overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #3b82f6, #22d3ee); color: #fff; font-weight: 800; font-size: 15px;
+    letter-spacing: -.5px; box-shadow: 0 6px 18px rgba(37, 99, 235, .35);
+  }
+  .brand-name { font-size: 21px; font-weight: 700; letter-spacing: -.02em; color: #fff; line-height: 1.1; }
+  .brand-sub { font-size: 11.5px; color: var(--side-muted); margin-top: 3px; }
+  .side-caption { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; color: var(--side-dim); padding: 20px 22px 8px; }
+  .device-list { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
+  .device {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+    background: transparent; border: 1px solid transparent; color: var(--side-text);
+    padding: 9px 10px; border-radius: 10px; transition: background .12s, border-color .12s;
+  }
+  .device:hover { background: rgba(148, 163, 184, .10); }
+  .device.selected { background: rgba(59, 130, 246, .22); border-color: rgba(96, 165, 250, .45); }
+  .dev-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: 0 0 8px; }
+  .dev-dot.on { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .18); }
+  .dev-main { display: flex; flex-direction: column; min-width: 0; }
+  .dev-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev-sub { font-size: 11.5px; color: var(--side-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .device-hint { font-size: 12px; line-height: 1.5; color: var(--side-muted); padding: 6px 22px 0; white-space: pre-line; }
+  .side-actions { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px 0; }
+  .side-btn {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, .18);
+    background: rgba(148, 163, 184, .08); color: var(--side-text); font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: background .12s;
+  }
+  .side-btn:hover { background: rgba(148, 163, 184, .18); }
+  .side-footer { margin-top: auto; padding: 22px 22px 0; font-size: 11px; line-height: 1.7; color: var(--side-dim); }
+  .side-footer .warn { color: #fca5a5; margin-top: 6px; }
+  .quit-btn {
+    margin-top: 10px; background: none; border: none; padding: 0; color: var(--side-muted); font-size: 11.5px;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  .quit-btn:hover { color: #fca5a5; }
+
+  /* ---------- main ---------- */
+  .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 26px 14px; }
+  .topbar h1 { margin: 0; font-size: 25px; font-weight: 700; letter-spacing: -.025em; }
+  .sub { margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .view-scroll { flex: 1; overflow-y: auto; padding: 0 26px 8px; }
+
+  .empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 26px 40px; }
+  .empty-card { width: min(700px, 100%); background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 34px 36px; }
+  .empty-card h2 { margin: 0; text-align: center; font-size: 26px; letter-spacing: -.02em; }
+  .empty-card > p { text-align: center; color: var(--muted); margin: 8px 0 26px; font-size: 14px; }
+  .step { display: flex; gap: 14px; margin-bottom: 18px; }
+  .step-num { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+  .step-title { font-weight: 700; font-size: 14px; }
+  .step-body { color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.5; }
+  .tiny { text-align: center; color: var(--faint); font-size: 12px; margin-top: 8px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .mount-card { padding: 16px 20px 14px; margin-bottom: 14px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .card-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  .pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: #047857; }
+  .pill.warn { background: #fef3c7; color: #b45309; }
+  .pill.err { background: var(--danger-soft); color: #b91c1c; }
+  .note { margin: 8px 0 12px; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 900px; }
+  .options-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+  .options-row label.inline { font-size: 13px; font-weight: 600; }
+  .select, .input {
+    height: 34px; border: 1px solid var(--border-strong); border-radius: 9px; background: #fff; padding: 0 10px;
+    font-size: 13px; color: var(--text); outline: none;
+  }
+  .select:focus, .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+  .select:disabled, .input:disabled { background: #f8fafc; color: var(--faint); }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; user-select: none; }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .mount-buttons { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .space-text { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+  .mounted-info { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-family: var(--mono); font-size: 12px; word-break: break-all; }
+  .mounted-info .mode { font-family: inherit; font-weight: 700; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 35px; padding: 0 14px;
+    border-radius: 9px; border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .05s;
+  }
+  .btn:hover:not(:disabled) { background: #f8fafc; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, .25); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.ghost { background: transparent; }
+  .btn.small { height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn.danger { background: var(--danger-soft); border-color: #fecaca; color: #b91c1c; }
+  .btn.danger:hover:not(:disabled) { background: #fecaca; }
+
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 11px; background: #e2e8f0; margin-bottom: 12px; }
+  .tab { border: none; background: transparent; padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+
+  .panel { overflow: hidden; margin-bottom: 10px; }
+  .file-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; flex-wrap: wrap; }
+  .file-toolbar.actions { padding-top: 4px; padding-bottom: 10px; }
+  .path-text { margin-left: 4px; font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 120px; }
+  .drop-hint { margin-right: auto; font-size: 12px; color: var(--faint); }
+  .files-hint { margin: 0 14px 8px; padding: 10px 12px; border-radius: 9px; background: #f8fafc; border: 1px dashed var(--border-strong); color: var(--muted); font-size: 13px; white-space: pre-line; line-height: 1.5; }
+  .files-hint.error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+  .table-wrap { border-top: 1px solid var(--border); max-height: 46vh; overflow: auto; position: relative; }
+  table.files { width: 100%; border-collapse: collapse; }
+  table.files th { position: sticky; top: 0; z-index: 1; background: #f8fafc; text-align: left; font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--border); letter-spacing: .02em; }
+  table.files th.num, table.files td.num { text-align: right; white-space: nowrap; }
+  table.files td { padding: 8px 14px; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; white-space: nowrap; }
+  table.files tr:last-child td { border-bottom: none; }
+  table.files tbody tr { cursor: default; }
+  table.files tbody tr:hover { background: #f8fafc; }
+  table.files tbody tr.sel { background: var(--accent-soft) !important; }
+  table.files td.name { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  table.files tr.dir td.name { color: var(--accent-dark); font-weight: 700; }
+  .ico { display: inline-block; vertical-align: -2px; margin-right: 8px; }
+  table.files td.mod { color: var(--muted); }
+  .empty-folder { padding: 34px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .file-drop-active { outline: 2px dashed var(--accent); outline-offset: -6px; background: #eff6ff; }
+
+  .log-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13.5px; }
+  .log-view { height: 48vh; overflow: auto; background: #0b1220; color: #cbd5e1; font-family: var(--mono); font-size: 12px; line-height: 1.65; padding: 12px 14px; }
+  .log-line { white-space: pre-wrap; word-break: break-word; }
+  .log-line .t { color: #64748b; margin-right: 8px; }
+  .log-line .src { color: #93c5fd; margin-right: 8px; }
+  .log-line.err .src, .log-line.err .msg { color: #fca5a5; }
+  .log-line.ok .src { color: #6ee7b7; }
+
+  .statusbar { display: flex; align-items: center; gap: 16px; padding: 9px 26px 14px; color: var(--muted); font-size: 12.5px; min-height: 40px; }
+  #statusText { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .progress { width: 170px; height: 7px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; border-radius: 99px; background: var(--accent); transition: width .12s linear; }
+  .progress.indet .progress-bar { width: 35%; animation: indet 1s ease-in-out infinite alternate; }
+  @keyframes indet { from { margin-left: 0; } to { margin-left: 65%; } }
+  #progressLabel { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  /* ---------- toasts ---------- */
+  .toasts { position: fixed; top: 18px; right: 18px; z-index: 90; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+  .toast { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 23, 42, .16); padding: 11px 14px; font-size: 13px; line-height: 1.45; animation: toastIn .18s ease-out; white-space: pre-line; }
+  .toast.ok { border-left-color: var(--ok); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- modals ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .46); backdrop-filter: blur(2px); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal { background: #fff; border-radius: 16px; box-shadow: 0 24px 70px rgba(15, 23, 42, .35); width: min(660px, 100%); max-height: 90vh; overflow-y: auto; padding: 22px 24px; }
+  .modal.small { width: min(430px, 100%); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .modal-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+  .modal-sub { color: var(--muted); font-size: 13px; margin: 4px 0 14px; line-height: 1.5; }
+  .icon-btn { border: none; background: #f1f5f9; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 14px; color: var(--muted); }
+  .icon-btn:hover { background: #e2e8f0; color: var(--text); }
+  .wcard { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #fcfdff; }
+  .wcard h3 { margin: 0 0 4px; font-size: 14px; }
+  .wcard p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .wrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wrow .input { width: 190px; }
+  .wrow .input.code { width: 120px; }
+  .wrow .select { max-width: 280px; }
+  .console { background: #0b1220; color: #cbd5e1; font-family: var(--mono); font-size: 12px; line-height: 1.6; border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; min-height: 92px; max-height: 170px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .field-label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 5px; }
+  .modal .input { width: 100%; }
+  .form-error { color: #b91c1c; font-size: 12.5px; margin-top: 8px; min-height: 16px; white-space: pre-line; }
+
+  @media (max-width: 940px) {
+    .sidebar { width: 236px; flex-basis: 236px; }
+    .topbar, .view-scroll { padding-left: 18px; padding-right: 18px; }
+    .drop-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">OD</div>
+      <div>
+        <div class="brand-name">OpenDroid</div>
+        <div class="brand-sub">Android on your Mac</div>
+      </div>
+    </div>
+    <div class="side-caption">DEVICES</div>
+    <div id="deviceList" class="device-list"></div>
+    <div id="deviceHint" class="device-hint"></div>
+    <div class="side-actions">
+      <button class="side-btn" id="wifiBtn">Wi-Fi pairing / connect…</button>
+      <button class="side-btn" id="refreshBtn">Refresh devices</button>
+    </div>
+    <div class="side-footer">
+      <div>Version <span id="verText">1.0.0</span> · MIT License</div>
+      <div>No telemetry. No account. No subscription.</div>
+      <div id="mtpNote" class="warn hidden"></div>
+      <button class="quit-btn" id="quitBtn" title="Unmount everything and stop the local server">Quit OpenDroid</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="devTitle">No device selected</h1>
+        <div id="devSub" class="sub">Choose a device in the sidebar, or connect one by USB or Wi-Fi.</div>
+      </div>
+      <button class="btn ghost" id="refreshDevBtn" disabled>Refresh device</button>
+    </header>
+
+    <section id="emptyState" class="empty">
+      <div class="empty-card">
+        <h2>Connect your Android</h2>
+        <p>Pick a phone in the sidebar to browse its files and mount it in Finder.</p>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div><div class="step-title">USB file transfer (MTP)</div><div class="step-body">Connect the cable, unlock the phone and choose “File Transfer”. No debugging needed.</div></div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div><div class="step-title">ADB · USB or Wi-Fi</div><div class="step-body">Turn on Developer options → USB debugging. For Wi-Fi use “Wi-Fi pairing / connect”.</div></div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div><div class="step-title">Mount in Finder</div><div class="step-body">The phone appears as a normal disk. Drag files in either direction.</div></div>
+        </div>
+        <div class="tiny">Free and open source (MIT). No ads, no account, no telemetry.</div>
+      </div>
+    </section>
+
+    <div id="deviceScroll" class="view-scroll hidden">
+      <div class="card mount-card">
+        <div class="card-head">
+          <h2>Mount in Finder</h2>
+          <span id="mountState" class="pill">Not mounted</span>
+        </div>
+        <p id="mountNote" class="note"></p>
+        <div class="options-row">
+          <label id="optLabel" class="inline" for="optSelect">Show:</label>
+          <select id="optSelect" class="select"></select>
+          <label class="check"><input type="checkbox" id="rwCheck"><span>Allow Finder to add, change and delete files (read &amp; write)</span></label>
+        </div>
+        <div class="mount-buttons">
+          <button class="btn primary" id="mountBtn">Mount in Finder</button>
+          <button class="btn" id="openBtn" disabled>Open in Finder</button>
+          <button class="btn" id="unmountBtn" disabled>Unmount</button>
+          <span id="spaceText" class="space-text"></span>
+        </div>
+        <div id="mountedInfo" class="mounted-info hidden"></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="files" id="tabFiles">Browse files</button>
+        <button class="tab" data-tab="log" id="tabLog">Activity log</button>
+      </div>
+
+      <div id="filesPanel" class="panel card">
+        <div class="file-toolbar">
+          <button class="btn small" id="upBtn">↑ Up</button>
+          <button class="btn small" id="reloadBtn">Refresh</button>
+          <div id="pathText" class="path-text"></div>
+        </div>
+        <div class="file-toolbar actions">
+          <div class="drop-hint">Drop files here to upload to the open folder</div>
+          <button class="btn small" id="downloadBtn">Download</button>
+          <button class="btn small" id="uploadBtn">Upload</button>
+          <button class="btn small" id="mkdirBtn">New folder</button>
+          <button class="btn small" id="renameBtn">Rename</button>
+          <button class="btn small danger" id="deleteBtn">Delete</button>
+          <input type="file" id="fileInput" multiple hidden>
+        </div>
+        <div id="filesHint" class="files-hint hidden"></div>
+        <div id="tableWrap" class="table-wrap">
+          <table class="files">
+            <thead><tr><th>Name</th><th class="num">Size</th><th>Modified</th></tr></thead>
+            <tbody id="fileRows"></tbody>
+          </table>
+          <div id="emptyFolder" class="empty-folder hidden">This folder is empty. Drop files here to upload.</div>
+        </div>
+      </div>
+
+      <div id="logPanel" class="panel card hidden">
+        <div class="log-head"><span>Activity</span><button class="btn small" id="clearLogBtn">Clear view</button></div>
+        <div id="logView" class="log-view"></div>
+      </div>
+    </div>
+
+    <footer class="statusbar">
+      <span id="statusText">Ready</span>
+      <div id="progressWrap" class="progress-wrap hidden">
+        <span id="progressLabel"></span>
+        <div id="progressBox" class="progress"><div id="progressBar" class="progress-bar"></div></div>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<div id="toasts" class="toasts"></div>
+<div id="modalRoot"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const joinRel = (a, b) => (a ? a + "/" + b : b);
+  const parentRel = (p) => { const i = (p || "").lastIndexOf("/"); return i < 0 ? "" : p.slice(0, i); };
+  const fmtSize = (n) => {
+    n = Number(n) || 0;
+    if (n < 1000) return n + " B";
+    const units = ["KB", "MB", "GB", "TB"]; let i = -1;
+    do { n /= 1000; i++; } while (n >= 1000 && i < units.length - 1);
+    return n.toFixed(1) + " " + units[i];
+  };
+  const FOLDER_ICO = '<svg class="ico" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M1.8 4.2c0-.8.6-1.4 1.4-1.4h3l1.5 1.6h5.1c.8 0 1.4.6 1.4 1.4v5.8c0 .8-.6 1.4-1.4 1.4H3.2c-.8 0-1.4-.6-1.4-1.4V4.2Z" fill="#3b82f6"/></svg>';
+  const FILE_ICO = '<svg class="ico" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M4 1.8h5.2L12.5 5v9.2H4V1.8Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.1"/><path d="M9 2v3.2h3.3" stroke="#94a3b8" stroke-width="1.1"/></svg>';
+
+  const NO_DEVICES_HINT = "No devices found yet.\n\nADB: turn on USB debugging and accept the prompt on the phone.\n\nMTP: set the phone's USB mode to File Transfer.\n\nWi-Fi: use pairing above.";
+
+  const S = {
+    state: null,
+    listing: null,
+    cwd: "",
+    entries: [],
+    selected: null,
+    loadedKey: null,
+    logSeq: 0,
+    logs: null,
+    busy: false,
+    rw: false,
+    devicesSig: "",
+    tab: "files",
+    modal: null,
+    modalKind: null,
+    polling: false,
+  };
+
+  // ------------------------------------------------------------------ utils
+  async function api(path, opts) {
+    opts = opts || {};
+    const init = { method: opts.method || "GET", headers: {} };
+    if (opts.raw !== undefined) { init.body = opts.raw; init.headers["Content-Type"] = "application/octet-stream"; }
+    else if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers["Content-Type"] = "application/json"; }
+    let res;
+    try { res = await fetch(path, init); }
+    catch (e) { throw new Error("OpenDroid is not running. Start the app again."); }
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) throw new Error((data && data.error) || ("Request failed (" + res.status + ")"));
+    return data;
+  }
+
+  function toast(message, kind) {
+    const el = document.createElement("div");
+    el.className = "toast" + (kind === "ok" ? " ok" : "");
+    el.textContent = message;
+    $("toasts").appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .25s"; setTimeout(() => el.remove(), 300); }, kind === "ok" ? 3800 : 6500);
+  }
+
+  function setStatus(text) { $("statusText").textContent = text; }
+  let progressTimer = null;
+  function showProgress(done, total, label) {
+    $("progressWrap").classList.remove("hidden");
+    const box = $("progressBox"), bar = $("progressBar");
+    if (total) { box.classList.remove("indet"); bar.style.width = Math.max(0, Math.min(100, done * 100 / total)).toFixed(1) + "%"; }
+    else { box.classList.add("indet"); }
+    $("progressLabel").textContent = label || "";
+  }
+  function hideProgress() {
+    $("progressWrap").classList.add("hidden");
+    $("progressBox").classList.remove("indet");
+    $("progressBar").style.width = "0%";
+    $("progressLabel").textContent = "";
+  }
+  function busyProgress(label) {
+    clearTimeout(progressTimer);
+    showProgress(0, 0, label || "");
+  }
+  function endBusyProgress() { clearTimeout(progressTimer); progressTimer = setTimeout(hideProgress, 250); }
+
+  // ----------------------------------------------------------------- state
+  function current() { return S.state ? S.state.current : null; }
+  function canBrowse() { const c = current(); return !!(c && c.ready && c.backend_ready && !S.busy); }
+
+  function applyState(st) {
+    S.state = st;
+    $("verText").textContent = st.version || "";
+    if (st.mtp_available) { $("mtpNote").classList.add("hidden"); }
+    else { $("mtpNote").textContent = "MTP support is not available: " + (st.mtp_message || ""); $("mtpNote").classList.remove("hidden"); }
+
+    const sig = st.devices.map((d) => [d.key, d.state, d.title, d.label].join("|")).join(";");
+    if (sig !== S.devicesSig) {
+      S.devicesSig = sig;
+      renderDevices();
+    } else {
+      // only selection highlight changed
+      document.querySelectorAll("#deviceList .device").forEach((el) => {
+        el.classList.toggle("selected", !!(st.current && el.dataset.key === st.current.key));
+      });
+    }
+    $("deviceHint").textContent = st.devices.length ? "" : NO_DEVICES_HINT;
+
+    const cur = st.current;
+    if (!cur) {
+      S.loadedKey = null;
+      S.listing = null; S.entries = []; S.selected = null; S.cwd = "";
+      $("devTitle").textContent = "No device selected";
+      $("devSub").textContent = "Choose a device in the sidebar, or connect one by USB or Wi-Fi.";
+      $("refreshDevBtn").disabled = true;
+      $("emptyState").classList.remove("hidden");
+      $("deviceScroll").classList.add("hidden");
+      return;
+    }
+    $("devTitle").textContent = cur.title;
+    $("devSub").textContent = cur.subtitle || "";
+    $("refreshDevBtn").disabled = !cur.ready;
+    $("emptyState").classList.add("hidden");
+    $("deviceScroll").classList.remove("hidden");
+    renderMountCard(cur);
+
+    if (!cur.backend_ready) {
+      showFilesHint(cur.hint || (cur.backend_error ? "Could not open this device:\n" + cur.backend_error : "Preparing the device…"), true);
+      S.entries = []; S.selected = null; renderFiles();
+      S.loadedKey = cur.ready ? cur.key : null;
+    } else if (S.loadedKey !== cur.key) {
+      S.loadedKey = cur.key;
+      loadDir(cur.cwd || "");
+    } else if (cur.backend_error && (!S.listing || S.listing.error !== cur.backend_error)) {
+      showFilesHint(cur.backend_error, true);
+    }
+  }
+
+  function renderDevices() {
+    const st = S.state, list = $("deviceList");
+    list.innerHTML = "";
+    const cur = st.current;
+    st.devices.forEach((dev) => {
+      const b = document.createElement("button");
+      b.className = "device" + (cur && cur.key === dev.key ? " selected" : "");
+      b.dataset.key = dev.key;
+      b.innerHTML = '<span class="dev-dot' + (dev.ready ? " on" : "") + '"></span><span class="dev-main"><span class="dev-title">' + esc(dev.title) + '</span><span class="dev-sub">' + esc(dev.label) + (dev.ready ? "" : " · " + esc(dev.state)) + "</span></span>";
+      b.addEventListener("click", () => selectDevice(dev.key));
+      list.appendChild(b);
+    });
+  }
+
+  function renderMountCard(cur) {
+    const stateEl = $("mountState"), note = $("mountNote"), optLabel = $("optLabel"), opt = $("optSelect"), rw = $("rwCheck");
+    const mountBtn = $("mountBtn"), openBtn = $("openBtn"), unmountBtn = $("unmountBtn"), info = $("mountedInfo"), space = $("spaceText");
+    const session = cur.mounted;
+
+    // options
+    optLabel.textContent = cur.option_label || "Show:";
+    const opts = cur.options || [];
+    const optSig = opts.join("\u0001");
+    if (opt.dataset.sig !== optSig) {
+      opt.dataset.sig = optSig;
+      opt.innerHTML = "";
+      opts.forEach((o) => { const el = document.createElement("option"); el.value = o; el.textContent = o; opt.appendChild(el); });
+    }
+    if (cur.option_selected && opt.value !== cur.option_selected) opt.value = cur.option_selected;
+    opt.disabled = !(cur.ready && cur.backend_ready && !S.busy) || opts.length < 2 && !session;
+
+    // read & write checkbox (state comes from the mounted volume, otherwise the user's choice)
+    rw.checked = session ? !session.read_only : S.rw;
+    rw.disabled = !(cur.ready && cur.backend_ready && !S.busy);
+
+    // free space
+    if (cur.free && cur.free[0]) space.textContent = fmtSize(cur.free[1]) + " free of " + fmtSize(cur.free[0]);
+    else if (cur.free) space.textContent = "";
+    else space.textContent = "";
+
+    if (session) {
+      stateEl.textContent = "Mounted in Finder";
+      stateEl.className = "pill ok";
+      note.textContent = "Unmount before you unplug the phone. Drag files in either direction in Finder. " +
+        (session.read_only ? "The volume is read-only, so Finder cannot change anything on the phone." : "Finder can add, change and delete files on the phone (read & write).");
+      mountBtn.textContent = "Mounted";
+      mountBtn.disabled = true;
+      openBtn.disabled = S.busy;
+      unmountBtn.disabled = S.busy;
+      info.classList.remove("hidden");
+      info.innerHTML = esc(session.mountpoint) + "  ·  " + esc(session.url) + '  ·  <span class="mode">' + (session.read_only ? "read-only" : "read &amp; write") + "</span>";
+    } else if (!cur.ready) {
+      stateEl.textContent = (cur.state || "Unavailable").charAt(0).toUpperCase() + (cur.state || "Unavailable").slice(1);
+      stateEl.className = "pill err";
+      note.textContent = cur.hint || "This device is not available.";
+      mountBtn.textContent = "Mount in Finder"; mountBtn.disabled = true;
+      openBtn.disabled = true; unmountBtn.disabled = true;
+      info.classList.add("hidden");
+    } else if (!cur.backend_ready) {
+      stateEl.textContent = cur.backend_error ? "Could not open" : "Preparing…";
+      stateEl.className = "pill " + (cur.backend_error ? "err" : "warn");
+      note.textContent = cur.backend_error ? cur.backend_error : "Reading the device. This can take a moment over MTP.";
+      mountBtn.textContent = "Mount in Finder"; mountBtn.disabled = true;
+      openBtn.disabled = true; unmountBtn.disabled = true;
+      info.classList.add("hidden");
+    } else {
+      stateEl.textContent = "Not mounted";
+      stateEl.className = "pill";
+      note.textContent = "Finder shows the phone as a normal disk. OpenDroid uses the WebDAV client built into macOS, so nothing else is installed. Read-only is the safe default; tick the box for two-way editing in Finder.";
+      mountBtn.textContent = "Mount in Finder";
+      mountBtn.disabled = S.busy;
+      openBtn.disabled = true; unmountBtn.disabled = true;
+      info.classList.add("hidden");
+    }
+    const canFiles = cur.ready && cur.backend_ready && !S.busy;
+    ["upBtn", "reloadBtn", "downloadBtn", "uploadBtn", "mkdirBtn", "renameBtn", "deleteBtn"].forEach((id) => { $(id).disabled = !canFiles; });
+  }
+
+  // ----------------------------------------------------------------- files
+  function showFilesHint(text, isError) {
+    const el = $("filesHint");
+    el.textContent = text || "";
+    el.classList.toggle("hidden", !text);
+    el.classList.toggle("error", !!isError);
+  }
+
+  function applyListing(listing) {
+    if (!listing) return;
+    S.listing = listing;
+    S.cwd = listing.cwd || "";
+    S.entries = listing.entries || [];
+    S.selected = null;
+    $("pathText").textContent = listing.path || "";
+    if (listing.error) showFilesHint(listing.error, true);
+    else if (current() && current().backend_ready) showFilesHint("", false);
+    if (S.state && S.state.current && listing.free) { S.state.current.free = listing.free; renderMountCard(S.state.current); }
+    renderFiles();
+  }
+
+  function selectRow(index) {
+    S.selected = index;
+    document.querySelectorAll("#fileRows tr").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.i) === index));
+  }
+
+  function renderFiles() {
+    const rows = $("fileRows");
+    rows.innerHTML = "";
+    S.entries.forEach((e, i) => {
+      const tr = document.createElement("tr");
+      tr.dataset.i = String(i);
+      tr.className = (e.is_dir ? "dir" : "file") + (S.selected === i ? " sel" : "");
+      tr.innerHTML = '<td class="name">' + (e.is_dir ? FOLDER_ICO : FILE_ICO) + esc(e.name) + '</td><td class="num">' + esc(e.is_dir ? "" : e.size_text) + '</td><td class="mod">' + esc(e.mtime_text || "") + "</td>";
+      rows.appendChild(tr);
+    });
+    $("emptyFolder").classList.toggle("hidden", !(current() && current().backend_ready && S.entries.length === 0));
+    const cur = current();
+    if (cur && cur.backend_ready) $("pathText").textContent = S.listing ? (S.listing.path || "") : (cur.label || "");
+  }
+
+  async function loadDir(path) {
+    if (!canBrowse()) return;
+    S.busy = true; busyProgress("Loading…");
+    try {
+      const r = await api("/api/list?path=" + encodeURIComponent(path || ""));
+      applyListing(r.listing);
+    } catch (e) {
+      toast(e.message);
+      showFilesHint(e.message, true);
+    } finally {
+      S.busy = false; endBusyProgress();
+      if (S.state) { applyState(S.state); }
+    }
+  }
+
+  function openEntry(entry) {
+    S.rw = $("rwCheck").checked;
+    const rel = joinRel(S.cwd, entry.name);
+    if (entry.is_dir) loadDir(rel);
+    else downloadEntry(entry);
+  }
+
+  function downloadEntry(entry) {
+    if (!canBrowse()) return;
+    const rel = joinRel(S.cwd, entry.name);
+    const a = document.createElement("a");
+    a.href = "/api/download?path=" + encodeURIComponent(rel);
+    a.download = entry.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus("Downloading " + entry.name + "…");
+  }
+
+  function selectedEntry() {
+    if (S.selected == null || !S.entries[S.selected]) { toast("Select a file or folder first."); return null; }
+    return S.entries[S.selected];
+  }
+
+  // ------------------------------------------------------------- operations
+  async function selectDevice(key) {
+    if (S.busy) return;
+    if (current() && current().key === key && current().backend_ready) return;
+    S.busy = true; busyProgress("Opening device…"); setStatus("Opening device…");
+    S.loadedKey = null;
+    try {
+      const r = await api("/api/select", { method: "POST", body: { key: key } });
+      S.loadedKey = key;
+      S.busy = false;
+      applyState(r.state);
+      if (r.listing) applyListing(r.listing);
+      if (r.state.current && r.state.current.backend_error) toast(r.state.current.backend_error);
+      pollLogs();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      S.busy = false; endBusyProgress(); setStatus("Ready");
+      if (S.state) renderMountCard(current() || {});
+    }
+  }
+
+  async function refreshDevices() {
+    S.busy = true; busyProgress("Looking for devices…");
+    try {
+      const r = await api("/api/refresh", { method: "POST", body: {} });
+      S.devicesSig = "";
+      applyState(r.state);
+    } catch (e) { toast(e.message); }
+    finally { S.busy = false; endBusyProgress(); setStatus("Ready"); if (S.state) applyState(S.state); }
+  }
+
+  async function changeOption() {
+    const value = $("optSelect").value;
+    const c = current(); if (!c) return;
+    S.rw = $("rwCheck").checked;
+    S.busy = true; busyProgress("Switching…");
+    try {
+      const r = await api("/api/option", { method: "POST", body: { value: value } });
+      applyState(r.state);
+      if (r.listing) applyListing(r.listing);
+      if (r.listing && r.listing.error) toast(r.listing.error);
+      pollLogs();
+    } catch (e) { toast(e.message); }
+    finally { S.busy = false; endBusyProgress(); setStatus("Ready"); if (S.state) applyState(S.state); }
+  }
+
+  async function toggleReadWrite() {
+    const checked = $("rwCheck").checked;
+    S.rw = checked;
+    const c = current();
+    if (!c || !c.mounted || S.busy) return;
+    if ((!c.mounted.read_only) === checked) return;
+    S.busy = true; busyProgress(checked ? "Remounting read & write…" : "Remounting read-only…");
+    try {
+      const r = await api("/api/mount", { method: "POST", body: { read_only: !checked, remount: true } });
+      applyState(r.state);
+      toast(checked ? "Remounted: Finder can now change files on the phone." : "Remounted read-only.", "ok");
+      pollLogs();
+    } catch (e) {
+      toast(e.message);
+      try { applyState(await api("/api/state")); } catch (e2) {}
+    } finally { S.busy = false; endBusyProgress(); setStatus("Ready"); }
+  }
+
+  async function doMount() {
+    if (S.busy) return;
+    const c = current(); if (!c || !c.ready || !c.backend_ready) return;
+    S.rw = $("rwCheck").checked;
+    S.busy = true; busyProgress("Mounting in Finder…"); setStatus("Mounting in Finder…");
+    try {
+      const r = await api("/api/mount", { method: "POST", body: { read_only: !S.rw } });
+      applyState(r.state);
+      setStatus("Mounted in Finder");
+      toast("Mounted. The phone is now a disk in Finder.", "ok");
+      pollLogs();
+    } catch (e) { toast(e.message); try { applyState(await api("/api/state")); } catch (e2) {} }
+    finally { S.busy = false; endBusyProgress(); if (S.state) applyState(S.state); }
+  }
+
+  async function doUnmount() {
+    if (S.busy) return;
+    S.busy = true; busyProgress("Unmounting…");
+    try {
+      const r = await api("/api/unmount", { method: "POST", body: {} });
+      applyState(r.state);
+      setStatus("Unmounted");
+      pollLogs();
+    } catch (e) { toast(e.message); try { applyState(await api("/api/state")); } catch (e2) {} }
+    finally { S.busy = false; endBusyProgress(); if (S.state) applyState(S.state); }
+  }
+
+  async function doOpenFinder() {
+    try { await api("/api/open", { method: "POST", body: {} }); }
+    catch (e) { toast(e.message); }
+  }
+
+  async function refreshCurrentDir() {
+    if (!canBrowse()) return;
+    await loadDir(S.cwd);
+    pollLogs();
+  }
+
+  // ---------------------------------------------------------------- uploads
+  function uploadOne(file, dir, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/upload?dir=" + encodeURIComponent(dir) + "&name=" + encodeURIComponent(file.name));
+      xhr.setRequestHeader("Content-Type", "application/octet-stream");
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+      xhr.onload = () => {
+        let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300 && d) resolve(d);
+        else reject(new Error((d && d.error) || ("Upload failed (" + xhr.status + ")")));
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading."));
+      xhr.send(file);
+    });
+  }
+
+  async function uploadFiles(fileList, dirOverride) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const c = current();
+    if (!c || !c.backend_ready || S.busy) { toast("Select a ready device first."); return; }
+    const dir = dirOverride != null ? dirOverride : S.cwd;
+    S.busy = true;
+    if (S.state) renderMountCard(current());
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        setStatus("Uploading " + f.name + " (" + (i + 1) + " of " + files.length + ")…");
+        try {
+          const r = await uploadOne(f, dir, (loaded, total) => showProgress(loaded, total, f.name + " · " + fmtSize(loaded) + " of " + fmtSize(total)));
+          if (dir === S.cwd && r.listing) applyListing(r.listing);
+        } catch (e) {
+          toast('Upload failed for "' + f.name + '":\n' + e.message);
+        }
+      }
+      setStatus("Upload finished");
+      pollLogs();
+    } finally {
+      S.busy = false; endBusyProgress();
+      if (S.state) applyState(S.state);
+      if (dir === S.cwd) loadDir(S.cwd); else if (S.state) renderMountCard(current());
+    }
+  }
+
+  // ----------------------------------------------------------------- modals
+  function closeModal() {
+    if (S.modal) { S.modal.remove(); S.modal = null; S.modalKind = null; }
+  }
+
+  function openOverlay(html) {
+    closeModal();
+    const overlay = document.createElement("div");
+    overlay.className = "overlay";
+    overlay.innerHTML = html;
+    overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) closeModal(); });
+    $("modalRoot").appendChild(overlay);
+    S.modal = overlay;
+    return overlay;
+  }
+
+  function openPrompt(title, label, initial, submitLabel, onSubmit) {
+    const overlay = openOverlay(
+      '<div class="modal small" role="dialog" aria-modal="true">' +
+        '<div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" data-close>✕</button></div>' +
+        '<label class="field-label" for="promptInput">' + esc(label) + "</label>" +
+        '<input class="input" id="promptInput" autocomplete="off" spellcheck="false">' +
+        '<div class="form-error" id="promptError"></div>' +
+        '<div class="modal-actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="promptOk">' + esc(submitLabel) + "</button></div>" +
+      "</div>"
+    );
+    S.modalKind = "prompt";
+    const input = overlay.querySelector("#promptInput"), okBtn = overlay.querySelector("#promptOk"), errEl = overlay.querySelector("#promptError");
+    input.value = initial || "";
+    setTimeout(() => { input.focus(); input.select(); }, 30);
+    const submit = async () => {
+      const value = input.value.trim();
+      if (!value) { errEl.textContent = "Enter a name."; return; }
+      okBtn.disabled = true; input.disabled = true; errEl.textContent = "";
+      try {
+        await onSubmit(value);
+        closeModal();
+      } catch (e) {
+        errEl.textContent = e.message;
+        okBtn.disabled = false; input.disabled = false; input.focus();
+      }
+    };
+    okBtn.addEventListener("click", submit);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+    overlay.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
+  }
+
+  function openConfirm(title, text, submitLabel, onConfirm) {
+    const overlay = openOverlay(
+      '<div class="modal small" role="dialog" aria-modal="true">' +
+        '<div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" data-close>✕</button></div>' +
+        '<p class="modal-sub">' + esc(text) + "</p>" +
+        '<div class="form-error" id="confirmError"></div>' +
+        '<div class="modal-actions"><button class="btn" data-close>Cancel</button><button class="btn danger" id="confirmOk">' + esc(submitLabel) + "</button></div>" +
+      "</div>"
+    );
+    S.modalKind = "confirm";
+    const okBtn = overlay.querySelector("#confirmOk"), errEl = overlay.querySelector("#confirmError");
+    setTimeout(() => okBtn.focus(), 30);
+    okBtn.addEventListener("click", async () => {
+      okBtn.disabled = true; errEl.textContent = "";
+      try { await onConfirm(); closeModal(); }
+      catch (e) { errEl.textContent = e.message; okBtn.disabled = false; }
+    });
+    overlay.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
+  }
+
+  function wifiModal() {
+    const st = S.state || { devices: [] };
+    const overlay = openOverlay(
+      '<div class="modal" role="dialog" aria-modal="true">' +
+        '<div class="modal-head"><h2>Connect over Wi-Fi</h2><button class="icon-btn" data-close>✕</button></div>' +
+        '<p class="modal-sub">No cable needed. The phone must be on the same Wi-Fi network as this Mac.</p>' +
+        '<div class="wcard"><h3>Pair a new phone (Android 11 or newer)</h3>' +
+          '<p>On the phone: Settings → Developer options → Wireless debugging → Pair device with pairing code. Type the address:port and the 6-digit code shown there.</p>' +
+          '<div class="wrow"><input class="input" id="pairAddr" placeholder="192.168.1.50:37123" autocomplete="off" spellcheck="false"><input class="input code" id="pairCode" placeholder="6-digit code" maxlength="7" autocomplete="off"><button class="btn" id="pairBtn">Pair</button></div></div>' +
+        '<div class="wcard"><h3>Connect to a paired phone</h3>' +
+          '<p>Use the IP address and port shown on the Wireless debugging screen (it is different from the pairing port).</p>' +
+          '<div class="wrow"><input class="input" id="connAddr" placeholder="192.168.1.50:37099" autocomplete="off" spellcheck="false"><button class="btn primary" id="connBtn">Connect</button></div></div>' +
+        '<div class="wcard"><h3>Switch a USB-connected phone to Wi-Fi</h3>' +
+          '<p>Works on Android 10 and older too. Keep the phone connected by USB for a few seconds; OpenDroid enables Wi-Fi mode and connects to it.</p>' +
+          '<div class="wrow"><select class="select" id="usbSel"></select><button class="btn" id="switchBtn">Switch to Wi-Fi</button></div></div>' +
+        '<pre class="console" id="wifiOut"></pre>' +
+      "</div>"
+    );
+    S.modalKind = "wifi";
+    const out = overlay.querySelector("#wifiOut"), pairBtn = overlay.querySelector("#pairBtn"), connBtn = overlay.querySelector("#connBtn"), switchBtn = overlay.querySelector("#switchBtn");
+    const pairAddr = overlay.querySelector("#pairAddr"), pairCode = overlay.querySelector("#pairCode"), connAddr = overlay.querySelector("#connAddr"), usbSel = overlay.querySelector("#usbSel");
+    const say = (t) => { out.textContent += (out.textContent ? "\n" : "") + t; out.scrollTop = out.scrollHeight; };
+    const fillUsb = () => {
+      const st2 = S.state || { devices: [] };
+      const usb = st2.devices.filter((d) => d.kind === "adb" && d.ready && d.connection === "USB");
+      const prev = usbSel.value;
+      usbSel.innerHTML = "";
+      usb.forEach((d) => { const o = document.createElement("option"); o.value = d.serial; o.textContent = d.title + "  (" + d.serial + ")"; usbSel.appendChild(o); });
+      if (!usb.length) { const o = document.createElement("option"); o.value = ""; o.textContent = "No USB phone connected"; usbSel.appendChild(o); }
+      else if (prev && usb.some((d) => d.serial === prev)) usbSel.value = prev;
+      usbSel.disabled = !usb.length;
+      switchBtn.disabled = !usb.length;
+    };
+    fillUsb();
+    const setBusy = (b) => { [pairBtn, connBtn, switchBtn].forEach((x) => { x.disabled = b; }); if (!b) fillUsb(); };
+    say("Tip: on Android 11+ open Wireless debugging, pair with the code, then connect to the port on that screen.");
+    overlay.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
+    pairBtn.addEventListener("click", async () => {
+      if (!pairAddr.value.trim() || !pairCode.value.trim()) { say("Enter the address:port and the pairing code first."); return; }
+      say("Pairing with " + pairAddr.value.trim() + "…"); setBusy(true);
+      try {
+        const r = await api("/api/wifi/pair", { method: "POST", body: { address: pairAddr.value.trim(), code: pairCode.value.trim() } });
+        say(r.message || (r.ok ? "Paired." : "Pairing failed."));
+        if (r.ok) {
+          const host = pairAddr.value.trim().split(":")[0];
+          if (!connAddr.value.trim()) connAddr.value = host + ":";
+          say("Paired. Now type the IP address and port from the Wireless debugging screen and press Connect.");
+        }
+      } catch (e) { say("Pairing failed: " + e.message); }
+      setBusy(false); pollLogs();
+    });
+    connBtn.addEventListener("click", async () => {
+      const addr = connAddr.value.trim();
+      if (!addr || addr.indexOf(":") < 0) { say("Enter an address like 192.168.1.50:37099."); return; }
+      say("Connecting to " + addr + "…"); setBusy(true);
+      try {
+        const r = await api("/api/wifi/connect", { method: "POST", body: { address: addr } });
+        say(r.message || (r.ok ? "Connected." : "Connection failed."));
+        if (r.ok) { say("Connected. Pick the phone in the sidebar (it appears within a few seconds)."); if (r.state) applyState(r.state); }
+      } catch (e) { say("Connection failed: " + e.message); }
+      setBusy(false); pollLogs();
+    });
+    switchBtn.addEventListener("click", async () => {
+      const serial = usbSel.value;
+      if (!serial) { say("Connect the phone by USB first."); return; }
+      say("Switching " + serial + " to Wi-Fi… keep the cable connected for a few seconds."); setBusy(true);
+      try {
+        const r = await api("/api/wifi/switch", { method: "POST", body: { serial: serial } });
+        say(r.message || (r.ok ? "Switched to Wi-Fi." : "Could not switch to Wi-Fi."));
+        if (r.state) applyState(r.state);
+      } catch (e) { say("Could not switch to Wi-Fi: " + e.message); }
+      setBusy(false); pollLogs();
+    });
+  }
+
+  // ------------------------------------------------------------------- logs
+  function addLogLine(entry) {
+    const view = $("logView");
+    if (!view) return;
+    const nearBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 60;
+    const div = document.createElement("div");
+    const src = entry.source || "app";
+    const msg = entry.message || "";
+    let cls = "log-line";
+    if (src === "error" || src === "adb" || /fail|could not/i.test(msg)) cls += " err";
+    else if (src === "mount" && !/unmount/i.test(msg)) cls += " ok";
+    div.className = cls;
+    div.innerHTML = '<span class="t">' + esc(entry.time || "") + '</span><span class="src">[' + esc(src) + ']</span><span class="msg">' + esc(msg) + "</span>";
+    view.appendChild(div);
+    while (view.childElementCount > 400) view.removeChild(view.firstChild);
+    if (nearBottom) view.scrollTop = view.scrollHeight;
+  }
+
+  async function pollLogs() {
+    try {
+      const r = await api("/api/log?since=" + S.logSeq);
+      if (r.lines && r.lines.length) r.lines.forEach(addLogLine);
+      if (r.seq > S.logSeq) S.logSeq = r.seq;
+    } catch (e) { /* server stopped */ }
+  }
+
+  // ------------------------------------------------------------------- tabs
+  function setTab(tab) {
+    S.tab = tab;
+    $("tabFiles").classList.toggle("active", tab === "files");
+    $("tabLog").classList.toggle("active", tab === "log");
+    $("filesPanel").classList.toggle("hidden", tab !== "files");
+    $("logPanel").classList.toggle("hidden", tab !== "log");
+    if (tab === "log") { pollLogs(); const v = $("logView"); v.scrollTop = v.scrollHeight; }
+  }
+
+  // ---------------------------------------------------------------- polling
+  let pollingBusy = false;
+  async function pollState() {
+    if (pollingBusy) return;
+    pollingBusy = true;
+    try {
+      const st = await api("/api/state");
+      const prevKey = S.state && S.state.current ? S.state.current.key : null;
+      const prevConnected = S.state && S.state.current ? S.state.current.backend_ready : false;
+      applyState(st);
+      if (S.modalKind === "wifi") {
+        // keep the USB device list fresh while the Wi-Fi dialog is open
+        const ev = new Event("od-refresh-usb"); document.dispatchEvent(ev);
+      }
+      void prevKey; void prevConnected;
+      await pollLogs();
+    } catch (e) { /* server stopped */ }
+    finally { pollingBusy = false; }
+  }
+
+  // ---------------------------------------------------------------- wiring
+  function wire() {
+    $("wifiBtn").addEventListener("click", wifiModal);
+    $("refreshBtn").addEventListener("click", refreshDevices);
+    $("refreshDevBtn").addEventListener("click", refreshCurrentDir);
+    $("mountBtn").addEventListener("click", doMount);
+    $("unmountBtn").addEventListener("click", doUnmount);
+    $("openBtn").addEventListener("click", doOpenFinder);
+    $("rwCheck").addEventListener("change", toggleReadWrite);
+    $("optSelect").addEventListener("change", changeOption);
+    $("tabFiles").addEventListener("click", () => setTab("files"));
+    $("tabLog").addEventListener("click", () => setTab("log"));
+    $("clearLogBtn").addEventListener("click", () => { $("logView").innerHTML = ""; });
+    $("upBtn").addEventListener("click", () => { if (S.cwd) loadDir(parentRel(S.cwd)); else setStatus("Already at the top folder."); });
+    $("reloadBtn").addEventListener("click", refreshCurrentDir);
+    $("uploadBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (e) => { const files = Array.from(e.target.files || []); e.target.value = ""; uploadFiles(files); });
+    $("downloadBtn").addEventListener("click", () => { const e = selectedEntry(); if (!e) return; if (e.is_dir) { toast("Folders cannot be downloaded here. Open the folder and download its files, or mount the phone and copy the folder in Finder."); return; } downloadEntry(e); });
+    $("mkdirBtn").addEventListener("click", () => {
+      if (!canBrowse()) return;
+      const dir = S.cwd;
+      openPrompt("New folder", "Folder name", "", "Create", async (name) => {
+        const r = await api("/api/mkdir", { method: "POST", body: { name: name } });
+        applyListing(r.listing); pollLogs();
+      });
+    });
+    $("renameBtn").addEventListener("click", () => {
+      const e = selectedEntry(); if (!e || !canBrowse()) return;
+      const rel = joinRel(S.cwd, e.name);
+      openPrompt("Rename", "New name", e.name, "Rename", async (newName) => {
+        const r = await api("/api/rename", { method: "POST", body: { path: rel, new_name: newName } });
+        applyListing(r.listing); pollLogs();
+      });
+    });
+    $("deleteBtn").addEventListener("click", () => {
+      const e = selectedEntry(); if (!e || !canBrowse()) return;
+      const rel = joinRel(S.cwd, e.name);
+      const what = e.is_dir ? "folder and everything inside it" : "file";
+      openConfirm("Delete from phone", 'Delete the ' + what + ' "' + e.name + '" from the phone?\n\nThis cannot be undone.', "Delete", async () => {
+        const r = await api("/api/delete", { method: "POST", body: { path: rel } });
+        applyListing(r.listing); pollLogs();
+      });
+    });
+    $("quitBtn").addEventListener("click", () => {
+      openConfirm("Quit OpenDroid", "Unmount every OpenDroid volume and stop the local server?\n\nThe phone stays untouched.", "Quit", async () => {
+        try { await api("/api/quit", { method: "POST", body: {} }); } catch (e) {}
+        document.body.innerHTML = '<div style="height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#334155;font-family:-apple-system,sans-serif"><div style="font-size:24px;font-weight:700;color:#0f172a">OpenDroid has stopped</div><div>All volumes are unmounted. You can close this tab.</div></div>';
+      });
+    });
+
+    const rows = $("fileRows");
+    rows.addEventListener("click", (e) => {
+      const tr = e.target.closest("tr"); if (!tr) return;
+      selectRow(Number(tr.dataset.i));
+    });
+    rows.addEventListener("dblclick", (e) => {
+      const tr = e.target.closest("tr"); if (!tr) return;
+      const entry = S.entries[Number(tr.dataset.i)]; if (entry) openEntry(entry);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeModal(); return; }
+      if (S.modal) return;
+      if ((e.key === "Enter" || e.key === "Backspace" || e.key === "Delete") && document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (S.tab !== "files" || !canBrowse()) return;
+      const entry = S.selected != null ? S.entries[S.selected] : null;
+      if (e.key === "Enter" && entry) { e.preventDefault(); openEntry(entry); }
+      else if (e.key === "Backspace") { e.preventDefault(); if (S.cwd) loadDir(parentRel(S.cwd)); }
+    });
+
+    // drag & drop upload
+    const panel = $("filesPanel");
+    ["dragenter", "dragover"].forEach((evt) => panel.addEventListener(evt, (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files") && canBrowse()) { e.preventDefault(); panel.classList.add("file-drop-active"); }
+    }));
+    panel.addEventListener("dragleave", (e) => { if (!panel.contains(e.relatedTarget)) panel.classList.remove("file-drop-active"); });
+    panel.addEventListener("drop", (e) => {
+      panel.classList.remove("file-drop-active");
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      if (!canBrowse()) { toast("Select a ready device first."); return; }
+      uploadFiles(e.dataTransfer.files, S.cwd);
+    });
+  }
+
+  document.addEventListener("od-refresh-usb", () => {
+    if (S.modalKind !== "wifi") return;
+    const sel = S.modal && S.modal.querySelector("#usbSel"); if (!sel) return;
+    const st = S.state || { devices: [] };
+    const usb = st.devices.filter((d) => d.kind === "adb" && d.ready && d.connection === "USB");
+    const prev = sel.value; sel.innerHTML = "";
+    usb.forEach((d) => { const o = document.createElement("option"); o.value = d.serial; o.textContent = d.title + "  (" + d.serial + ")"; sel.appendChild(o); });
+    if (!usb.length) { const o = document.createElement("option"); o.value = ""; o.textContent = "No USB phone connected"; sel.appendChild(o); }
+    else if (prev && usb.some((d) => d.serial === prev)) sel.value = prev;
+    sel.disabled = !usb.length;
+    const sw = S.modal.querySelector("#switchBtn"); if (sw && !sw.dataset.busy) sw.disabled = !usb.length;
+  });
+
+  window.addEventListener("beforeunload", () => {});
+  wire();
+  pollState();
+  setInterval(pollState, 2000);
+})();
+</script>
+</body>
+</html>
