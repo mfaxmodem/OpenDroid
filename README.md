@@ -25,14 +25,14 @@ A free, open-source (MIT) Android file transfer and Finder-mount utility for mac
 
 ## اجرا
 
-اگر فایل نصبی `dist/OpenDroid-1.0.0.dmg` یا `dist/OpenDroid.app` را دارید (در پوشهٔ پروژه از قبل ساخته شده‌اند):
+فایل نصبی `dist/OpenDroid-1.0.0.dmg` هم در پوشهٔ پروژه هست و هم در مخزن GitHub:
 
 ```bash
 open dist/OpenDroid-1.0.0.dmg   # فایل نصبی: OpenDroid را به Applications بکشید
-open dist/OpenDroid.app         # یا اپ را مستقیم اجرا کنید
+open dist/OpenDroid.app         # یا اپ را مستقیم اجرا کنید (با اسکریپت ساخت ساخته می‌شود)
 ```
 
-از سورس، یا بعد از clone از GitHub (`dist/` در git نیست):
+از سورس، یا بعد از clone از GitHub (فایل DMG در `dist/` هست، ولی `OpenDroid.app` را باید بسازید):
 
 ```bash
 python3 -m opendroid            # پنل کنترل را در مرورگر باز می‌کند

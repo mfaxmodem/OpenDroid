@@ -20,7 +20,7 @@ OpenDroid یک برنامهٔ رایگان و متن‌باز (مجوز MIT) ب�
 
 ### نصب و اجرا
 
-**۱. نصب و اجرای نسخهٔ آماده (اگر `dist/OpenDroid-1.0.0.dmg` یا `dist/OpenDroid.app` را دارید):**
+**۱. نصب و اجرای نسخهٔ آماده (فایل نصبی `dist/OpenDroid-1.0.0.dmg` در پوشهٔ پروژه و مخزن GitHub هست):**
 
 ```bash
 open dist/OpenDroid-1.0.0.dmg     # فایل نصبی: OpenDroid را به Applications بکشید
@@ -36,7 +36,7 @@ python3 -m opendroid                      # ساختن و باز کردن پنل
 python3 -m opendroid web --port 8765 --no-open   # پنل روی پورت دلخواه، بدون باز کردن مرورگر
 ```
 
-**۳. ساخت دوبارهٔ اپ و DMG (بعد از clone از GitHub، چون `dist/` در git نیست):**
+**۳. ساخت دوبارهٔ اپ و DMG (برای ساخت `OpenDroid.app` یا ساختن دوبارهٔ هر دو):**
 
 ```bash
 bash scripts/build_app.sh              # dist/OpenDroid.app و dist/OpenDroid-1.0.0.dmg
@@ -193,7 +193,7 @@ How it works: OpenDroid connects to the phone over ADB (USB or Wi-Fi) or MTP, se
 
 ### Install and run
 
-**1. Install and run the built app (if you have `dist/OpenDroid-1.0.0.dmg` or `dist/OpenDroid.app`):**
+**1. Install and run the built app (the installer `dist/OpenDroid-1.0.0.dmg` is in the project folder and in the GitHub repository):**
 
 ```bash
 open dist/OpenDroid-1.0.0.dmg     # installer image: drag OpenDroid to Applications
@@ -209,7 +209,7 @@ python3 -m opendroid                              # start and open the control p
 python3 -m opendroid web --port 8765 --no-open    # panel on a given port, no browser
 ```
 
-**3. Build the app and the DMG again (after cloning from GitHub, because `dist/` is not in git):**
+**3. Build the app and the DMG again (to get `OpenDroid.app` or to rebuild both):**
 
 ```bash
 bash scripts/build_app.sh              # dist/OpenDroid.app and dist/OpenDroid-1.0.0.dmg

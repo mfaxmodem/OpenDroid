@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 .freebuff/
 .DS_Store
-dist/
+dist/*
+!dist/OpenDroid-*.dmg
 packaging/icon_raw.jpg
 *.log
